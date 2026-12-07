@@ -6,13 +6,15 @@ Ogni tema si apre dal menu **Modelli** dell’editor oppure con **Apri**, scegli
 
 | Tema | Che cosa mostra | Incognita |
 | --- | --- | --- |
-| [1 · Telaio libero con biella AB](01-telaio-con-biella/README.md) | Struttura senza vincoli a terra, elongazione termica, cambio dell’incognita | W_AE = −13/16 Fb |
-| [2 · Carrello inclinato e molla rotazionale](02-telaio-con-molla/README.md) | Carrello interno su piano inclinato, molla nel PLV, sezione con tratti inclinati | W_FD = 31/42 Fb |
-| [8 · Doppio pendolo e molla traslazionale](08-doppio-pendolo-e-molla/README.md) | Doppio pendolo a terra, vincolo elastico, curvatura termica | W_BC = −553/264 Fb |
-| [11 · Pattini interni](11-pattini-interni/README.md) | Pattini fra aste, carichi su un lato del nodo | W_AD = 39/31 Fb |
-| [13 · Cedimento imposto](13-cedimento-imposto/README.md) | Cedimento di un vincolo, incognita forza, lunghezza √5 b | V_G = −59/8 F |
+| [1 · Telaio libero con biella BE](01-telaio-con-biella/README.md) · a1905a.053 | Struttura senza vincoli a terra, elongazione termica, cambio dell’incognita | W_BC = −13/16 Fb |
+| [2 · Carrello inclinato e molla rotazionale](02-telaio-con-molla/README.md) · a1904a.059 | Carrello interno su piano inclinato, molla nel PLV, sezione con tratti inclinati | W_CD = −1/14 Fb |
+| [8 · Doppio pendolo e molla traslazionale](08-doppio-pendolo-e-molla/README.md) · a1803a.061 | Doppio pendolo a terra, vincolo elastico, curvatura termica | W_D = −73/66 Fb |
+| [11 · Pattini interni](11-pattini-interni/README.md) · a1601a.001 | Pattini fra aste, carichi su un lato del nodo | W_AD = 57/31 Fb |
+| [13 · Cedimento imposto](13-cedimento-imposto/README.md) · a1603a.094 | Cedimento di un vincolo, incognita forza, lunghezza √5 b | H_I = −4/5 F |
 
-Modello aggiuntivo dalla foto: [telaio con diagonale AB e molla in I](telaio-diagonale-ab/README.md). La guida riporta il calcolo con la molla da $4EJ/b$ e la curvatura assunta su HF.
+| [Telaio con diagonale AB e molla in I](telaio-diagonale-ab/README.md) · a2001a.148 | Carrello interno verticale, pattini, molla rotazionale, curvatura termica | W_FI = −31/63 Fb |
+
+Ogni tema è una traccia di *Esercizi vari su PLV 2009-2026*: lettere, carichi, incognita e sezione sono quelli della traccia, e ogni guida riporta i valori della soluzione pubblicata.
 
 ## Come leggere schemi e risultati
 

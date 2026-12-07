@@ -81,15 +81,15 @@ test('Risultati in inglese: tutte le schede dei cinque temi senza testi mancanti
     api.I18n.t(model.title);
   assert.deepEqual([...api.I18n.missing], []);
   const plv = tab(api, api.Models.examples[0], 'plv');
-  assert.match(plv, /Virtual work table for the redundant X=W AE/);
+  assert.match(plv, /Virtual work table for the redundant X=W BC/);
   assert.match(plv, /member elongation/);
-  assert.match(plv, /redundant X=W AE\s+-13\/16Fb/);
+  assert.match(plv, /redundant X=W BC\s+-13\/16Fb/);
   assert.doesNotMatch(plv, /iperstatica|asta|Servizio/);
   // English decimals use a point, Italian ones a comma.
-  assert.match(tab(api, api.Models.examples[0], 'section', {decimals: true}), /38\.98/);
+  assert.match(tab(api, api.Models.examples[0], 'section', {decimals: true}), /36\.06/);
   assert.match(tab(api, api.Models.examples[0], 'diagrams', {decimals: true}), /-0\.8125/);
   const italian = load();
-  assert.match(tab(italian, italian.Models.examples[0], 'section', {decimals: true}), /38,98/);
+  assert.match(tab(italian, italian.Models.examples[0], 'section', {decimals: true}), /36,06/);
 });
 
 test('Spostamenti con il PLV in inglese: ogni tipo di spostamento dei temi senza testi mancanti', () => {

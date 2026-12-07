@@ -27,7 +27,7 @@ test('Un modello minimo riceve i valori predefiniti e si risolve', () => {
 });
 
 test('I temi pronti danno i risultati pubblicati anche attraverso l’API', () => {
-  const published = ['W_AE=-13/16', 'W_FD=31/42', 'W_BC=-553/264', 'W_AD=39/31', 'V_G=-59/8', 'W_IG=7/57'];
+  const published = ['W_BC=-13/16', 'W_CD=-1/14', 'W_D=-73/66', 'W_AD=57/31', 'H_I=-4/5', 'W_FI=-31/63'];
   TrussAPI.examples().forEach(({index}) => {
     const {result} = TrussAPI.solve(TrussAPI.example(index));
     assert.equal(result.unknowns.map(u => u.label + '=' + u.text).join(), published[index]);
@@ -97,21 +97,21 @@ test('Riga di comando: risultati in JSON e codice di uscita', () => {
   const out = JSON.parse(execFileSync('node', [cli, path.join(__dirname, '..', 'tutorial', '13-cedimento-imposto', 'modello.json')], {encoding: 'utf8'}));
   assert.equal(out.ok, true);
   assert.equal(out.model, undefined);
-  assert.equal(out.result.unknowns[0].text, '-59/8');
+  assert.equal(out.result.unknowns[0].text, '-4/5');
   const bad = spawnSync('node', [cli, '-'], {input: '{"nodes": [], "members": []}', encoding: 'utf8'});
   assert.equal(bad.status, 1);
   assert.equal(JSON.parse(bad.stdout).ok, false);
   const example = JSON.parse(execFileSync('node', [cli, '--example', '0'], {encoding: 'utf8'}));
-  assert.equal(example.release, 'A/E/mi');
+  assert.equal(example.release, 'B/C/mi');
   assert.match(execFileSync('node', [cli, '--help'], {encoding: 'utf8'}), /supports/);
 });
 
 test('Quadro PLV e spostamenti nel JSON', () => {
   const exam = TrussAPI.solve(TrussAPI.example(0)).result;
-  // Tema 1: δo = 13/6, f = 8/3 and the elongation of the bar AB gives −2 in the known term.
+  // Tema 1: δo = 13/6, f = 8/3 and the elongation of the bar BE gives −4 in the known term.
   assert.equal(exam.plv[0].knownTerm.text, '13/6');
   assert.equal(exam.plv[0].flexibility[0].text, '8/3');
-  assert.equal(exam.plv[0].knownTerm.members.find(t => t.member === 'AB').imposed, -2);
+  assert.equal(exam.plv[0].knownTerm.members.find(t => t.member === 'BE').imposed, -4);
   const m = {
     nodes: [{id: 'A', x: 0, y: 0, supports: ['pin']}, {id: 'C', x: 2, y: 0}, {id: 'B', x: 4, y: 0, supports: ['rollerY']}],
     members: [{a: 'A', b: 'C', qy: -1}, {a: 'C', b: 'B', qy: -1}],
@@ -123,7 +123,7 @@ test('Quadro PLV e spostamenti nel JSON', () => {
   assert.equal(result.displacements[0].members.length, 2);
   // An absolute displacement of a free body is reported on its own, without failing the solution.
   const free = TrussAPI.example(0);
-  free.displacements = ['v_G', 'Δφ_DC'];
+  free.displacements = ['v_G', 'Δφ_DA'];
   const answer = TrussAPI.solve(free);
   assert.equal(answer.ok, true);
   assert.match(answer.result.displacements[0].error.message, /free body/);

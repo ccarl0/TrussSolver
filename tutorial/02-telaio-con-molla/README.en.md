@@ -2,83 +2,63 @@
 
 # 2 · Inclined roller and rotational spring
 
-Choose **Models → Exam 2** or open [modello.json](modello.json). The unknown is the couple $W_{FD}$ transmitted by the rotational spring at F. The exam uses an internal roller on an inclined plane and two forces applied on one side of the node only.
+Choose **Models → Exam 2** or **Open** and load [modello.json](modello.json). The model is the sheet **a1904a.059** of *Esercizi vari su PLV 2009-2026*, with the letters, loads and redundant unknown of the solution: every number below is the published one.
 
-![Frame with an inclined internal roller at B, a rotational spring at F and rollers on the ground at E, D and C](schema.svg)
+![Frame with an inclined internal roller at E, a rotational spring at B and rollers at A, D and G](schema.svg)
 
 ## 1. How it is entered in the editor
 
-- **Internal roller at B.** Select member BG. The connection at B is **Roller · inclined plane** with Δx = 1 and Δy = 1, that is the 1:1 plane of the exam sheet. The roller transmits only a force perpendicular to the plane, with components of equal magnitude and opposite sign.
-- **Spring at F.** Member FD has at F a rotational spring of stiffness 3, that is $k=3EJ/b$. On the drawing board it appears as a double circle.
-- **Forces on one side.** $H_{BA}=-F$ is entered in **Loads on one side of the node** of member AB, at end B: it acts on AB, below the roller. $H_{CA}=-F$ is entered in the same way on member CA at C.
-- **Hinges.** At D and at C all the members are hinged. At E the circle belongs to the roller on the ground and the corner stays rigid.
+- Ground supports: a vertical roller at A, horizontal rollers against the wall at D and at G.
+- Internal roller at E: member EF has at E the connection **Roller on an inclined plane**, with the 1:1 plane of the sheet, direction $(1,-1)$.
+- Rotational spring $k_{BD}=3EJ/b$ between member BD and node B. Hinges at A on members AB and AC, at D on members CD and DG.
+- Loads on one side of a node: $H_{AC}=-F$ at end A of AC and $H_{EC}=-F$ at end E of CE. Then $W_C=-W$, $q_{EF}=-q$ and the elongation $\varepsilon_{AC}=-b^2F/EJ$.
+- Unknown of the solution: $X=W_{CD}$.
 
-The other data are the couple $-W$ at A, the load $-q$ on BG and the elongation $\varepsilon_{CA}=-b^2F/EJ$.
+## 2. The virtual work table
 
-## 2. Primary and unit-load structure
-
-Disconnect the spring at F, leaving a hinge. The **Virtual work** tab shows the calculation scheme with the two couples $X$, the diagram $M_o$ of the given loads and $M_x$ for $X=1$. With $\xi=x/b$ from the first letter:
-
-| Member | $L/b$ | $M_o/(Fb)$ | $M_x$ |
-| --- | ---: | --- | --- |
-| AB | 1 | $2/3-2\xi/3$ | 0 |
-| CA | 1 | $\xi$ | $-\xi$ |
-| DE | 1 | $-5\xi/6$ | 0 |
-| FD | 1 | 0 | $-1+\xi$ |
-| GE | 1 | $1/6+2\xi/3$ | 0 |
-| BG | 1 | $-\xi/3+\xi^2/2$ | 0 |
-| AD | 2 | $4/3-2\xi/3$ | $-1+\xi/2$ |
-| CF | 2 | 0 | $-\xi/2$ |
-
-## 3. The virtual work, including the spring
-
-On segment CA the unit-load structure gives $N_x=1/(2b)$ and the elongation produces $N_x\varepsilon_{CA}b=-Fb^2/(2EJ)$. The spring adds $1/k=b/(3EJ)$ to the flexibility, because in the unit-load structure it transmits a unit couple.
+In the **Virtual work** tab the table lists each member read from both ends. This table adds the two rows and the springs, imposed strains and settlements.
 
 | Contribution | $\delta_o$ in $Fb^2/EJ$ | $f$ in $b/EJ$ |
 | --- | ---: | ---: |
-| CA | −1/3 | 1/3 |
-| FD | 0 | 1/3 |
-| AD | −8/9 | 2/3 |
-| CF | 0 | 2/3 |
-| CA, elongation | −1/2 | 0 |
-| FD, spring | 0 | 1/3 |
-| **Total** | **−31/18** | **7/3** |
+| AB | 0 | 2/3 |
+| CD | 0 | 2/3 |
+| BD | 0 | 1/3 |
+| AC | −1/3 | 1/3 |
+| BD, spring | 0 | 1/3 |
+| AC, elongation | 1/2 | 0 |
+| **Total** | **1/6** | **7/3** |
 
 $$
-X=W_{FD}=\frac{31}{42}Fb.
+X=W_{CD}=-\frac{1}{14}Fb.
 $$
 
-## 4. Final diagrams
+## 3. Results to compare
 
 | Member | $N/F$ | $M(0)/(Fb)$ | $M(L)/(Fb)$ |
 | --- | ---: | ---: | ---: |
-| AB | −1/3 | 2/3 | 0 |
-| CA | −53/84 | 0 | 11/42 |
-| DE | −2/3 | 0 | −5/6 |
-| FD | −31/84 | −31/42 | 0 |
-| GE | −1/3 | 1/6 | 5/6 |
-| BG | −1/3 | 0 | 1/6 |
-| AD | −13/14 | 25/42 | 0 |
-| CF | −31/42 | 0 | −31/42 |
-
-On BG the moment has an interior minimum $-Fb/18$ at $x=b/3$ and passes through zero at $x=2b/3$.
+| AB | −1/14 | 0 | 1/14 |
+| CD | 43/14 | 1/14 | 0 |
+| EF | −1 | 0 | 1/2 |
+| FG | −1 | 1/2 | 1/2 |
+| BD | −1/28 | 1/14 | 0 |
+| DG | 0 | 0 | −1/2 |
+| AC | −27/28 | 0 | 15/14 |
+| CE | −1 | 2 | 0 |
 
 ![Final diagrams of axial force, shear force and bending moment](diagrammi.svg)
 
-## 5. Cross-section E of beam DE
+## 4. Section check
 
-The cross-section has a foot of 24 × 12 mm, a web 12 mm wide up to height 35, a flange 48 mm wide up to height 48 and a triangular part that closes at height 54. In the profile of the editor the triangle is the final row `54  0` after `48  48`.
-
-With $b=510$ mm and $F=5610$ N the internal forces at E are $N=-3740$ N, $T=-4675$ N and $M=-2\,384\,250$ N·mm.
+The **Cross-section** tab reads the internal forces in section C of beam CE, with the lower edge on the dashed side: with $b=790$ mm and $F=1660$ N they are $N=−1,660$ N, $T=−3320$ N and $M=2,622,800$ N·mm. These are the values of the solution:
 
 | Quantity | Value |
 | --- | ---: |
-| $A$ | 1332 mm² |
-| $y_g$ | 31.01 mm |
-| $J_u$ | 341 004 mm⁴ |
-| $S^*$ at the point at $y=13$ mm | 7426 mm³ |
-| $\sigma_m$ at the lower edge | −219.6 N/mm² |
-| $\sigma_c$, $\tau_c$ at point * | −128.8 and 8.484 N/mm² |
-| von Mises at point * | 129.6 N/mm² |
+| $A$ | 996 mm² |
+| $y_g$ | 24.73 mm |
+| $J_u$ | 312,739 mm⁴ |
+| $S^*$ at the point at $y=40$ mm | 6,603 mm³ |
+| $\sigma_m$ | −238.8 N/mm² |
+| $\sigma_c$, $\tau_c$ at point * | −129.7 and 5.842 N/mm² |
+| von Mises at point * | 130.1 N/mm² |
 
 [Tutorial index](../README.en.md)

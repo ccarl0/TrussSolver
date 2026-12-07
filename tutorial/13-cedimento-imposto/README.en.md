@@ -2,50 +2,62 @@
 
 # 13 · Imposed settlement and inclined member
 
-Choose **Models → Exam 13** or open [modello.json](modello.json). The assigned unknown is a force: $X=V_G$, the reaction of the roller at G.
+Choose **Models → Exam 13** or **Open** and load [modello.json](modello.json). The model is the sheet **a1603a.094** of *Esercizi vari su PLV 2009-2026*, with the letters, loads and redundant unknown of the solution: every number below is the published one.
 
-![Structure with an internal roller at F, rollers on the ground at G and at H and a pinned support at I with a vertical settlement](schema.svg)
+![Frame with an imposed settlement at I, an internal roller at F and the inclined member FE](schema.svg)
 
 ## 1. How it is entered in the editor
 
-- **Settlement at I.** Node I is a pinned support. In **Support springs and settlements** the vertical displacement is 3, that is $v_I=3b^3F/EJ$ upwards. On the drawing board the arrow labelled 3δ appears.
-- **Internal roller at F.** Member FE has at F the connection **Roller · inclined plane** with Δx = 1 and Δy = 0: it slides horizontally on beam FI and transmits only a vertical force to it.
-- **Inclined member.** FE goes from F(4b, b) to E(6b, 2b) and is $\sqrt5\,b$ long. Its results appear with the root: $N=-\sqrt5F/4$ and $T=\sqrt5F/2$.
-- **Other data.** The force $2F$ at A, the couple $W$ at H, the load $p=5q$ on member BC, hinged at B, and the thermal curvature $\theta_{GH}=4bF/EJ$.
+- Supports: a vertical roller at G, a roller against the wall at H, a pinned support at I with the imposed vertical settlement $v_I=8\delta=8b^3F/EJ$, that is `uy: 8`.
+- Hinge at B on member BC. The inclined member FE, $\sqrt5\,b$ long, has an internal roller at F: a hinge and a horizontal sliding.
+- Loads: $V_A=-6F$, $W_H=-4W$, $p_{BC}=3q$ horizontal to the right and the curvature $\theta_{GH}=bF/EJ$.
+- Unknown of the solution: $X=H_I$, a force: the virtual work table is in $Fb^3/EJ$.
 
 ## 2. The virtual work table
 
-With a force unknown the moments of the unit-load structure are lengths, for example $M_x=x$ on GH, and the integrals are in $Fb^3/EJ$ and $b^3/EJ$. The settlement enters the known term with the work of the virtual reaction on the imposed displacement, with its sign changed. In the unit-load structure $V_I=-1$, so the contribution is $-V_Iv_I=3Fb^3/EJ$.
+In the **Virtual work** tab the table lists each member read from both ends. This table adds the two rows and the springs, imposed strains and settlements.
 
 | Contribution | $\delta_o$ in $Fb^3/EJ$ | $f$ in $b^3/EJ$ |
 | --- | ---: | ---: |
-| GH, bending | 80/3 | 8/3 |
-| GH, thermal curvature | 8 | 0 |
-| HF | 37/6 | 4/3 |
-| FI | 16/3 | 8/3 |
-| I, settlement | 3 | 0 |
-| **Total** | **295/6** | **20/3** |
+| GH | 41/12 | 1/6 |
+| HF | 0 | 1/12 |
+| FI | −7/12 | 1/6 |
+| GH, curvature | −1/2 | 0 |
+| VI, settlement | −2 | 0 |
+| **Total** | **1/3** | **5/12** |
 
 $$
-X=V_G=-\frac{59}{8}F.
+X=H_{I}=-\frac{4}{5}F.
 $$
 
 ## 3. Results to compare
 
 | Member | $N/F$ | $M(0)/(Fb)$ | $M(L)/(Fb)$ |
 | --- | ---: | ---: | ---: |
-| AB | 0 | 0 | 4 |
-| BC | 5/4 | 0 | 5/2 |
-| CD | 0 | 5/2 | 0 |
-| DE | 0 | 0 | −5/2 |
-| FE | $-\sqrt5/4$ | 0 | 5/2 |
-| BG | 13/4 | 4 | 9 |
-| GH | −5 | 9 | 3/4 |
-| HF | 33/8 | −1/4 | 43/4 |
-| FI | 11 | 43/4 | 0 |
+| AB | 0 | 0 | −12 |
+| BC | 3/4 | 0 | 3/2 |
+| CD | 0 | 3/2 | 0 |
+| DE | 0 | 0 | −3/2 |
+| FE | −3√5/20 | 0 | 3/2 |
+| BG | −21/4 | −12 | −9 |
+| GH | −3 | −9 | −107/20 |
+| HF | −73/40 | −27/20 | −43/20 |
+| FI | −4/5 | −43/20 | 0 |
 
 ![Final diagrams of axial force, shear force and bending moment](diagrammi.svg)
 
-In cross-section G of beam BG, with $b=340$ mm and $F=460$ N, the maximum stress is $205.8$ N/mm² at the lower edge. At the point at height 8 mm you find $\sigma_c=156.0$, $\tau_c=5.954$ and a von Mises stress of $156.3$ N/mm².
+## 4. Section check
+
+The **Cross-section** tab reads the internal forces in section B of beam AB, with the lower edge on the dashed side: with $b=440$ mm and $F=560$ N they are $N=0$ N, $T=−3360$ N and $M=−2,956,800$ N·mm. These are the values of the solution:
+
+| Quantity | Value |
+| --- | ---: |
+| $A$ | 1,044 mm² |
+| $y_g$ | 25.73 mm |
+| $J_u$ | 366,752 mm⁴ |
+| $S^*$ at the point at $y=7$ mm | 6,777 mm³ |
+| $\sigma_m$ | 236.0 N/mm² |
+| $\sigma_c$, $\tau_c$ at point * | −151.0 and 5.174 N/mm² |
+| von Mises at point * | 151.3 N/mm² |
 
 [Tutorial index](../README.en.md)

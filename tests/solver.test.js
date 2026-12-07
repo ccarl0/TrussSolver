@@ -37,25 +37,25 @@ test('Telaio libero con deformazione impressa, primo tema', () => {
   const r = solve(exam);
   assert.equal(r.floating, true);
   assert.equal(r.X.length, 1);
-  assert.equal(r.descriptors[r.free[0]].label, 'W_AE');
+  assert.equal(r.descriptors[r.free[0]].label, 'W_BC');
   near(r.X[0], -13 / 16);
-  near(value(r, 'A/B/n'), 57 / 16);
-  near(value(r, 'C/D/n'), -31 / 32);
-  near(moment(r, 'B/F', 0), 51 / 16);
-  near(moment(r, 'A/E', 0), 13 / 16);
-  near(moment(r, 'C/A', 2), 13 / 16);
+  near(value(r, 'B/E/n'), -33 / 16);
+  near(value(r, 'A/D/n'), -17 / 32);
+  near(moment(r, 'E/H', 0), 51 / 16);
+  near(moment(r, 'B/C', 0), 13 / 16);
+  near(moment(r, 'A/B', 2), 13 / 16);
   near(r.flexibility[0][0], 8 / 3);
   near(r.delta[0], 13 / 6);
-  near(r.work0[0][0].imposed, -2);
+  near(r.work0[0][3].imposed, -4);
   for (const [i, d] of r.descriptors.entries())
     if (d.artificial)
       near(r.final.vector[i], 0);
 });
 test('Il cambio di rilascio modifica il servizio e conserva la soluzione finale', () => {
   const m = copy(exam), r = solve(m);
-  m.release = 'A/B/n';
+  m.release = 'B/E/n';
   const other = solve(m);
-  near(other.X[0], 57 / 16);
+  near(other.X[0], -33 / 16);
   for (const d of r.descriptors)
     near(value(other, d.id), value(r, d.id));
 });
@@ -114,7 +114,7 @@ test('Riconosce meccanismi, carichi sbilanciati e rilasci inammissibili', () => 
   m.nodes[1].supports = [];
   assert.throws(() => solve(m), /labile/);
   const closed = copy(exam);
-  closed.nodes[0].fx = 0;
+  closed.nodes.find(n => n.id === 'B').fx = 0;
   assert.throws(() => solve(closed), /autoequilibrati/);
   const p = loadedBeam('fixed');
   p.release = 'r/A/0';
@@ -268,13 +268,13 @@ test('Cedimento imposto al carrello di una mensola puntellata', () => {
 test('Rinominare un nodo aggiorna aste, incognita e sezione senza cambiare i risultati', () => {
   const {renameNode} = require('../src/examples');
   const model = copy(exam), before = solve(model);
-  assert.equal(renameNode(model, 'A', 'P'), '');
-  assert.equal(renameNode(model, 'H', 'Q'), '');
-  assert.equal(model.release, 'P/E/mi');
-  assert.deepEqual([model.section.from, model.section.to, model.section.at], ['Q', 'F', 'Q']);
-  assert.ok(model.members.some(e => e.a === 'P' && e.b === 'B') && !model.members.some(e => [e.a, e.b].includes('A')));
+  assert.equal(renameNode(model, 'B', 'P'), '');
+  assert.equal(renameNode(model, 'F', 'Q'), '');
+  assert.equal(model.release, 'P/C/mi');
+  assert.deepEqual([model.section.from, model.section.to, model.section.at], ['Q', 'H', 'Q']);
+  assert.ok(model.members.some(e => e.a === 'A' && e.b === 'P') && !model.members.some(e => [e.a, e.b].includes('B')));
   const after = solve(model);
-  assert.equal(after.descriptors[after.free[0]].label, 'W_PE');
+  assert.equal(after.descriptors[after.free[0]].label, 'W_PC');
   near(after.X[0], before.X[0]);
   // A reaction chosen as unknown follows the node too.
   const beam2 = loadedBeam('fixed');
@@ -283,7 +283,7 @@ test('Rinominare un nodo aggiorna aste, incognita e sezione senza cambiare i ris
   assert.equal(beam2.release, 'r/Z/1');
   near(solve(beam2).X[0], 3 * 12 * 6 / 8);
   // Names already in use or not valid are refused and leave the model as it was.
-  assert.match(renameNode(model, 'P', 'B'), /Esiste già/);
+  assert.match(renameNode(model, 'P', 'A'), /Esiste già/);
   assert.match(renameNode(model, 'P', 'due parole'), /senza spazi/);
   assert.equal(renameNode(model, 'P', 'P'), '');
   assert.ok(model.nodes.some(n => n.id === 'P'));
