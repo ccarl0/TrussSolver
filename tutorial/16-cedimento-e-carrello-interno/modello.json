@@ -1,0 +1,396 @@
+{
+  "version": 3,
+  "model": {
+    "title": "Tema 16 · Cedimento in F e carrello interno in C",
+    "nodes": [
+      {
+        "id": "F",
+        "x": 0,
+        "y": 0,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": [
+          {
+            "type": "pin",
+            "uy": 7
+          }
+        ]
+      },
+      {
+        "id": "J",
+        "x": 2,
+        "y": 0,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": [
+          {
+            "type": "pin"
+          }
+        ]
+      },
+      {
+        "id": "I",
+        "x": 3,
+        "y": 0,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": []
+      },
+      {
+        "id": "A",
+        "x": 0,
+        "y": 1,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": []
+      },
+      {
+        "id": "G",
+        "x": 1,
+        "y": 1,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": [
+          {
+            "type": "rollerY"
+          }
+        ]
+      },
+      {
+        "id": "H",
+        "x": 2,
+        "y": 1,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": []
+      },
+      {
+        "id": "E",
+        "x": 3,
+        "y": 1,
+        "fx": 0,
+        "fy": 0,
+        "m": -3,
+        "supports": []
+      },
+      {
+        "id": "B",
+        "x": 0,
+        "y": 2,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": []
+      },
+      {
+        "id": "C",
+        "x": 1,
+        "y": 2,
+        "fx": 0,
+        "fy": 0,
+        "m": 0,
+        "supports": []
+      },
+      {
+        "id": "D",
+        "x": 3,
+        "y": 2,
+        "fx": -4,
+        "fy": 0,
+        "m": 0,
+        "supports": []
+      }
+    ],
+    "members": [
+      {
+        "a": "A",
+        "b": "B",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": false,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "C",
+        "b": "B",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": true,
+        "hj": false,
+        "slideI": "incl",
+        "slideJ": "",
+        "slideIdx": 1,
+        "slideIdy": 0,
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 2,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "D",
+        "b": "C",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": true,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "E",
+        "b": "D",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": false,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "F",
+        "b": "A",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": true,
+        "hj": false,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "G",
+        "b": "A",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": true,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "H",
+        "b": "G",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": true,
+        "hj": false,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 9,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "E",
+        "b": "H",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": true,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "I",
+        "b": "E",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": false,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 0,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      },
+      {
+        "a": "I",
+        "b": "J",
+        "type": "beam",
+        "fiberSide": "right",
+        "hi": false,
+        "hj": true,
+        "slideI": "",
+        "slideJ": "",
+        "springI": 5,
+        "springJ": 0,
+        "ei": 1,
+        "ea": 1000,
+        "qx": 0,
+        "qy": 0,
+        "eps": 0,
+        "kappa": 0,
+        "fxI": 0,
+        "fyI": 0,
+        "mI": 0,
+        "fxJ": 0,
+        "fyJ": 0,
+        "mJ": 0
+      }
+    ],
+    "axial": false,
+    "release": "r/G/1",
+    "grid": 0.5,
+    "ref": {
+      "b": 930,
+      "F": 440
+    },
+    "section": {
+      "from": "E",
+      "to": "D",
+      "at": "D",
+      "cut": 10,
+      "profile": [
+        [
+          0,
+          24
+        ],
+        [
+          6,
+          24
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          47,
+          12
+        ],
+        [
+          47,
+          48
+        ],
+        [
+          54,
+          48
+        ]
+      ]
+    },
+    "note": "Traccia a2302b.199. Soluzione: X = V_G = −27/2 F.",
+    "displacements": []
+  }
+}

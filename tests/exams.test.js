@@ -160,3 +160,35 @@ test('a2001a.148, telaio con diagonale AB: scorrimenti, carico su DE e molla in 
   model.members.find(e => e.a === 'I' && e.b === 'G').springI = 4;
   near(solve(model).X[0], -97 / 171);
 });
+
+// Sheets added from the most recent years: unknown, virtual work terms and the AZIONI INTERNE table
+// (N at the start, M at both ends) of the published solutions.
+const r2 = Math.SQRT2;
+const recent = [
+  [14, 'a2103a.002', 'W_AC', 42 / 31, -7 / 2, 31 / 12, [
+    ['A/B', -3, 42 / 31, 0], ['C/A', 10 / 31, -20 / 31, 42 / 31], ['D/B', 21 / 31, 0, 0], ['C/D', 3, 20 / 31, 0],
+    ['E/F', 1 / 2, 0, -1 / 2], ['B/F', -1 / 2, 0, -1 / 2], ['B/E', -5 * r2 / 2, 0, 0], ['D/E', 3, 1, 0]]],
+  [15, 'a2204a.040', 'H_B', 171 / 275, -57 / 4, 275 / 12, [
+    ['A/B', 0, 892 / 275, 0], ['C/D', 2, 4, 0], ['D/B', 2, 0, 0], ['E/A', -669 / 275, 0, 0], ['F/G', 394 / 275, 312 / 275, 0],
+    ['G/H', 394 / 275, 0, -104 / 275], ['F/E', -104 / 275, -312 / 275, 0], ['H/A', 0, -104 / 275, 892 / 275], ['E/C', -104 / 275, 0, 4]]],
+  [16, 'a2302b.199', 'V_G', -27 / 2, 171 / 20, 19 / 30, [
+    ['A/B', -1, -2, -2], ['C/B', 0, 0, 2], ['D/C', 0, -6, 0], ['E/D', 3, -2, -6], ['F/A', -31 / 4, 0, -2], ['G/A', -2, -27 / 4, 0],
+    ['H/G', -2, 0, -27 / 4], ['E/H', -2, 27 / 4, 0], ['I/E', -15 / 4, 15 / 4, 7 / 4], ['I/J', -2, -15 / 4, 0]]],
+  [17, 'a2504a.020', 'W_FI', 13 / 54, -13 / 6, 9, [
+    ['A/B', 3 / 4, -14 / 27, 0], ['C/A', -55 / 108, 13 / 27, 0], ['B/D', 0, 0, 3 / 4], ['E/A', 0, 20 / 27, -14 / 27],
+    ['C/F', 0, -13 / 27, -13 / 54], ['D/G', 0, 3 / 4, 3 / 2], ['E/H', 0, 7 / 27, -1], ['F/I', 0, -13 / 54, 0], ['H/G', -55 / 54, 0, -3 / 2],
+    ['I/H', 13 / 54, 0, 1]]],
+  [18, 'a2506b.041', 'V_A', -40 / 19, 10 / 3, 19 / 12, [
+    ['A/B', 15 / 2, 0, 1], ['B/C', 15 / 2, 1, 2], ['D/A', -59 / 19, -7, 0], ['E/C', 0, -1, -2], ['D/F', -395 / 38, 59 / 19, 0],
+    ['G/D', 0, 0, -74 / 19], ['H/F', -78 / 19, -74 / 19, 0], ['I/E', 0, 0, -1], ['G/H', 74 / 19, 0, 2 / 19], ['H/I', 0, 4, 0]]]
+];
+for (const [number, code, label, x, delta, flexibility, table] of recent)
+  test(`Tema ${number}, ${code}: incognita, quadro PLV e azioni interne della soluzione`, () => {
+    const r = solve(exam(number));
+    assert.equal(r.X.length, 1);
+    assert.equal(unknown(r), label);
+    near(r.X[0], x);
+    near(r.delta[0], delta);
+    near(r.flexibility[0][0], flexibility);
+    check(r, table);
+  });
