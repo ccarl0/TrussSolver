@@ -27,7 +27,8 @@ test('Un modello minimo riceve i valori predefiniti e si risolve', () => {
 });
 
 test('I temi pronti danno i risultati pubblicati anche attraverso l’API', () => {
-  const published = ['W_BC=-13/16', 'W_CD=-1/14', 'W_D=-73/66', 'W_AD=57/31', 'H_I=-4/5', 'W_FI=-31/63'];
+  const published = ['W_BC=-13/16', 'W_CD=-1/14', 'W_D=-73/66', 'W_AD=57/31', 'H_I=-4/5', 'W_FI=-31/63',
+                     'W_AC=42/31', 'H_B=171/275', 'V_G=-27/2', 'W_FI=13/54', 'V_A=-40/19'];
   TrussAPI.examples().forEach(({index}) => {
     const {result} = TrussAPI.solve(TrussAPI.example(index));
     assert.equal(result.unknowns.map(u => u.label + '=' + u.text).join(), published[index]);

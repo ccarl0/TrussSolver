@@ -106,7 +106,7 @@ The **dashed line** beside each member marks the side in tension for a positive 
 
 ## Ready-made exams
 
-Six exam sheets are already entered and checked against the published solutions. Each has a step-by-step guide.
+Eleven exam sheets are already entered and checked against the published solutions. Each has a step-by-step guide.
 
 | Exam | What it contains | Result |
 | --- | --- | --- |
@@ -115,6 +115,11 @@ Six exam sheets are already entered and checked against the published solutions.
 | [Exam 8](tutorial/08-doppio-pendolo-e-molla/README.en.md) · a1803a.061 | Double pendulum, translational spring, thermal curvature | W_D = −73/66 Fb |
 | [Exam 11](tutorial/11-pattini-interni/README.en.md) · a1601a.001 | Internal sliders, loads on one side of the node | W_AD = 57/31 Fb |
 | [Exam 13](tutorial/13-cedimento-imposto/README.en.md) · a1603a.094 | Imposed settlement, member √5 b long | H_I = −4/5 F |
+| [Exam 14](tutorial/14-molla-e-carrello-inclinato/README.en.md) · a2103a.002 | Translational spring, inclined internal roller, bars | W_AC = 42/31 Fb |
+| [Exam 15](tutorial/15-carrello-inclinato-e-due-molle/README.en.md) · a2204a.040 | Roller on an inclined plane, two springs, force unknown | H_B = 171/275 F |
+| [Exam 16](tutorial/16-cedimento-e-carrello-interno/README.en.md) · a2302b.199 | Imposed settlement, internal roller, rotational spring | V_G = −27/2 F |
+| [Exam 17](tutorial/17-tre-pattini/README.en.md) · a2504a.020 | Three internal sliders, two springs, elongation and curvature | W_FI = 13/54 Fb |
+| [Exam 18](tutorial/18-cedimento-e-sezione-a-punta/README.en.md) · a2506b.041 | Imposed settlement, sliders, section with a pointed bottom | V_A = −40/19 F |
 
 Sixth model: [frame with diagonal AB and spring at I](tutorial/telaio-diagonale-ab/README.en.md), sheet a2001a.148, with W_FI = −31/63 Fb.
 
@@ -156,4 +161,4 @@ node scripts/build-standalone.cjs
 node --test
 ```
 
-They compare the solver with analytic cases and the six exam sheets with the published solutions.
+They compare the solver with analytic cases and the eleven exam sheets with the published solutions.

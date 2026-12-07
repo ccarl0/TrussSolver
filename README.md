@@ -110,7 +110,7 @@ Il **tratteggio** accanto a ogni asta indica il lato teso per momento positivo. 
 
 ## Temi già pronti
 
-Sei temi d’esame sono già inseriti e confrontati con le soluzioni pubblicate. Ognuno ha una guida passo per passo.
+Undici temi d’esame sono già inseriti e confrontati con le soluzioni pubblicate. Ognuno ha una guida passo per passo.
 
 | Tema | Che cosa contiene | Risultato |
 | --- | --- | --- |
@@ -119,6 +119,11 @@ Sei temi d’esame sono già inseriti e confrontati con le soluzioni pubblicate.
 | [Tema 8](tutorial/08-doppio-pendolo-e-molla/README.md) · a1803a.061 | Doppio pendolo, molla traslazionale, curvatura termica | W_D = −73/66 Fb |
 | [Tema 11](tutorial/11-pattini-interni/README.md) · a1601a.001 | Pattini interni, carichi su un lato del nodo | W_AD = 57/31 Fb |
 | [Tema 13](tutorial/13-cedimento-imposto/README.md) · a1603a.094 | Cedimento imposto, asta lunga √5 b | H_I = −4/5 F |
+| [Tema 14](tutorial/14-molla-e-carrello-inclinato/README.md) · a2103a.002 | Molla traslazionale, carrello interno inclinato, bielle | W_AC = 42/31 Fb |
+| [Tema 15](tutorial/15-carrello-inclinato-e-due-molle/README.md) · a2204a.040 | Carrello su piano inclinato, due molle, incognita forza | H_B = 171/275 F |
+| [Tema 16](tutorial/16-cedimento-e-carrello-interno/README.md) · a2302b.199 | Cedimento imposto, carrello interno, molla rotazionale | V_G = −27/2 F |
+| [Tema 17](tutorial/17-tre-pattini/README.md) · a2504a.020 | Tre pattini interni, due molle, elongazione e curvatura | W_FI = 13/54 Fb |
+| [Tema 18](tutorial/18-cedimento-e-sezione-a-punta/README.md) · a2506b.041 | Cedimento imposto, pattini, sezione con il fondo a punta | V_A = −40/19 F |
 
 Sesto modello: [telaio con diagonale AB e molla in I](tutorial/telaio-diagonale-ab/README.md), traccia a2001a.148, con W_FI = −31/63 Fb.
 
@@ -160,4 +165,4 @@ node scripts/build-standalone.cjs
 node --test
 ```
 
-Confrontano il solutore con casi analitici e i sei temi d’esame con le soluzioni pubblicate.
+Confrontano il solutore con casi analitici e gli undici temi d’esame con le soluzioni pubblicate.
