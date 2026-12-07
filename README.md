@@ -83,6 +83,8 @@ Si scrive solo il coefficiente che compare sulla traccia: le unità sono già F,
 
 Tutte le aste dei temi hanno rigidezza EJ, cioè `1`, già impostata. Puoi scrivere frazioni come `3/2` oppure decimali come `1,5`. I risultati sono frazioni: con **Mostra decimali** diventano numeri.
 
+Per le tracce con soli simboli scrivi direttamente il simbolo nel campo: `q`, `-q`, `2W`, `ε`, `θ`, `-δ` per carichi, deformazioni e cedimenti, `K`, `k`, `EA` per le rigidezze. I risultati compaiono anche in forma simbolica, come sulle soluzioni (per esempio `√2 εb − θb² − √2 qb³/(2K) …`), e il valore numerico di ogni simbolo per i diagrammi si sceglie nel pannello **Simboli** del modello. Dettagli in [API.md](API.md#risultati-simbolici).
+
 ## Leggere i risultati
 
 | Scheda | Che cosa trovi |

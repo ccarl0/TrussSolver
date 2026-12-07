@@ -114,6 +114,42 @@ Positivi verso destra, verso l’alto e in senso antiorario (concordi con il car
 
 Nella pagina: scheda **Lavori virtuali → Spostamenti con il PLV**, con il sistema virtuale disegnato, il quadro M′, M, M′M e gli integrali svolti.
 
+## Risultati simbolici
+
+Carichi, cedimenti, deformazioni impresse e rigidezze si possono scrivere come simboli, come sulle tracce con soli simboli: il programma dà allora anche ogni risultato in forma simbolica, oltre al numero.
+
+| Campi | Simboli | Esempi |
+| --- | --- | --- |
+| `fx`, `fy`, `m`, `qx`, `qy`, `fxI` … `mJ` | carichi | `"q"`, `"-q"`, `"2W"`, `"q/2"`, `"3/2 F"` |
+| `eps`, `kappa` | deformazioni impresse | `"ε"`, `"-θ"` |
+| `ux`, `uy`, `ur`, `un` dei vincoli | cedimenti | `"-δ"`, `"φ"` |
+| `kx`, `ky`, `kr`, `kn`, `springI`, `springJ`, `ea` | rigidezze | `"K"`, `"4k"`, `"EA"` |
+
+Un simbolo ha l’unità del suo campo: `"qy": "-q"` è un carico q verso il basso, `"kr": "K"` una molla K. `F` è l’unità dei carichi: `"2F"` equivale a `2`. I nomi `b`, `EJ`, `x`, `s` e `L` sono riservati.
+
+```json
+{
+  "nodes": [
+    {"id": "A", "x": 0, "y": 0, "supports": ["pin", {"type": "rotation", "kr": "K"}]},
+    {"id": "B", "x": 1, "y": 0}, {"id": "C", "x": 1, "y": 1},
+    {"id": "D", "x": 2, "y": 1, "supports": ["rollerY"]}
+  ],
+  "members": [{"a": "A", "b": "B"}, {"a": "B", "b": "C", "qx": "q"}, {"a": "C", "b": "D", "kappa": "θ"}],
+  "displacements": ["φ_D"],
+  "values": {"K": 2}
+}
+```
+
+Risultato dell’esercizio risolto n. 20: `V_D = 1/4 qb − (3θEJ/(2b))/(11 + 12EJ/(bK))` e `φ_D = qb³/(12EJ) + θb · (13/2 + 9EJ/(bK))/(11 + 12EJ/(bK))`.
+
+- Il calcolo numerico resta quello di sempre e usa per ogni simbolo il valore di `values` (1 se manca): diagrammi, quadri e numeri sono quelli con quei valori.
+- Il modello normalizzato tiene i simboli in `symbols`, per campo: `{"B/C.qx": "q", "A.supports[1].kr": "K"}`, e nei campi il loro valore numerico. È il formato che salva l’editor.
+- Le rigidezze compaiono come cedevolezze EJ/(bK), EJ/(kb³), EJ/(b²EA): il risultato è una somma, un termine per ogni simbolo di carico, di frazioni in queste cedevolezze. La forma è equivalente a quella delle soluzioni, ma non sempre raccolta allo stesso modo: (2+41β)/(2+6β)·qb⁴/(4EJ) diventa `qb⁴/EJ · (1/4 + 41EJ/(8b³k))/(1 + 3EJ/(b³k))`.
+- I segni seguono le convenzioni del programma: coppie e rotazioni antiorarie, spostamenti verso destra e verso l’alto. Per un verso diverso usa un carico virtuale opposto: `{"name": "vD", "loads": [{"node": "D", "fy": -1}]}` dà l’abbassamento.
+- Geometria e EJ delle aste restano numeri, in unità di b ed EJ.
+
+Nella risposta, `result.symbolic` contiene `unknowns`, `reactions`, `members` (N, T, M agli estremi) e `displacements`, ciascuno con `text` (l’espressione) e `value` (il valore con `values`). Nella pagina le espressioni compaiono sotto i numeri: incognita iperstatica, reazioni, azioni interne agli estremi e spostamenti del PLV. Nell’editor un simbolo si scrive direttamente nel campo e il suo valore si sceglie in **Simboli**.
+
 ## Risposta
 
 ```js

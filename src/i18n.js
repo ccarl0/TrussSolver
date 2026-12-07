@@ -364,7 +364,23 @@ const I18n = (() => {
         'Internal forces from the final diagram, with b = {0} mm and F = {1} N. The lower edge of the section lies on the dashed side, on the right going from {2} to {3}. The height y starts at the lower edge, u and v are the centroidal axes.',
     'Sezione con assi baricentrici ed ellisse d’inerzia': 'Section with centroidal axes and ellipse of inertia',
     'σ_m è la tensione normale di massimo valore assoluto, nel punto di quota y_m. Nel punto * di quota y_c si calcolano σ_c, τ_c e la tensione di von Mises σ_o. S* è il momento statico rispetto all’asse u della parte di sezione oltre la corda per *.':
-        'σ_m is the normal stress of largest absolute value, at the point of height y_m. At the point * of height y_c the check gives σ_c, τ_c and the von Mises stress σ_o. S* is the first moment about the u axis of the part of the section beyond the chord through *.'
+        'σ_m is the normal stress of largest absolute value, at the point of height y_m. At the point * of height y_c the check gives σ_c, τ_c and the von Mises stress σ_o. S* is the first moment about the u axis of the part of the section beyond the chord through *.',
+    // Symbols
+    'Simboli': 'Symbols',
+    'Nei campi di carichi, cedimenti, deformazioni impresse e molle puoi scrivere un simbolo, come q, -2q, W/2 o K: i risultati compaiono anche in forma simbolica, come sulle soluzioni. Qui scegli il valore numerico di ogni simbolo per i diagrammi.':
+        'In the fields of loads, settlements, imposed strains and springs you may write a symbol, such as q, -2q, W/2 or K: the results are also given in symbols, as on the solution sheets. Here you choose the numeric value of each symbol for the diagrams.',
+    '(rigidezza)': '(stiffness)',
+    'Inserisci un valore diverso da zero, positivo per una rigidezza.': 'Enter a value other than zero, positive for a stiffness.',
+    'Inserisci un numero, una frazione o un simbolo come q, -2q o K. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.':
+        'Enter a number, a fraction or a symbol such as q, -2q or K. EA and EJ must be positive and springs have a positive or zero stiffness.',
+    'Calcolo simbolico non disponibile: {0}': 'Symbolic solution not available: {0}',
+    'Azioni interne in forma simbolica': 'Internal forces in symbols',
+    'N positivo di trazione, T e M con la convenzione del diagramma: M positivo tende il lato tratteggiato.':
+        'N is positive in tension; T and M follow the diagram convention: a positive M stretches the dashed side.',
+    'Forma simbolica': 'In symbols',
+    'Sul corpo libero ogni simbolo di carico deve essere autoequilibrato per il calcolo simbolico.':
+        'On a free body each load symbol must be self-balanced for the symbolic solution.',
+    'Il calcolo simbolico non riconosce la stessa struttura rilasciata.': 'The symbolic solution does not find the same released structure.'
   };
   const languages = {it: 'Italiano', en: 'English'};
   const missing = new Set();

@@ -420,6 +420,13 @@ h3{
   font:600 21px var(--mono);
   color:var(--green)
 }
+/* A result in symbols, as on the solution sheets: qb⁴/(3EJ), √2 εb. */
+.symbolic{
+  margin-top:8px;
+  font:italic 16px/1.45 "Cambria Math", "Times New Roman", serif;
+  color:#1d3d31;
+  overflow-wrap:anywhere
+}
 details{
   border-top:1px solid var(--light);
   padding:10px 0

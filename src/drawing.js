@@ -206,6 +206,11 @@ const Draft = (() => {
     // The unit loads of a virtual system are pure numbers.
     const caption = (value, symbol) => options.virtual ? fmt(Math.abs(value)) :
         (Math.abs(value) === 1 ? '' : fmt(Math.abs(value))) + symbol;
+    // A field written as a symbol (model.symbols) is captioned with it; the arrow already shows the sign.
+    const symbolic = (key, value, symbol) => {
+      const text = !options.virtual && model.symbols && model.symbols[key];
+      return text ? String(text).replace(/^\s*[-+−]\s*/, '') : caption(value, symbol);
+    };
     // A node is drawn as one hinge when at most one of its member ends transmits a couple.
     const centralHinges = new Set(model.nodes.filter(n => {
       if(n.m || Mechanics.supportsOf(n).some(item => Mechanics.supportAxes[item.type].includes(2))) return false;
@@ -302,13 +307,15 @@ const Draft = (() => {
         members += line(x, y, u, v, '#a4d8c8', 8);
       members += line(x, y, u, v, editable ? ink : '#191c19', editable ? (e.type==='bar'?2:3.3) : 1.8);
       if (showLoads && realLoads)
-        symbols += distributed(x, y, u, v, e.qx, e.qy, caption(Math.hypot(e.qx,e.qy),'q'));
+        symbols += distributed(x, y, u, v, e.qx, e.qy, e.qx && e.qy ? caption(Math.hypot(e.qx,e.qy),'q') :
+            symbolic(e.a + '/' + e.b + (e.qx ? '.qx' : '.qy'), Math.hypot(e.qx,e.qy), 'q'));
       if (showLoads && realLoads) [[x, y, 1, 'I'], [u, v, -1, 'J']].forEach(([px, py, sign, end]) => {
         // Loads on the member side of a connection are drawn a little inside the member.
         const ax = px + c * 19 * sign, ay = py + s * 19 * sign;
         const fx = e['fx' + end] || 0, fy = e['fy' + end] || 0, m = e['m' + end] || 0;
-        symbols += pointLoad(ax, ay, fx, 0, caption(fx, 'F')) + pointLoad(ax, ay, 0, fy, caption(fy, 'F'));
-        if (m) symbols += couple(ax, ay, m, caption(m, 'W'));
+        const key = field => e.a + '/' + e.b + '.' + field + end;
+        symbols += pointLoad(ax, ay, fx, 0, symbolic(key('fx'), fx, 'F')) + pointLoad(ax, ay, 0, fy, symbolic(key('fy'), fy, 'F'));
+        if (m) symbols += couple(ax, ay, m, symbolic(key('m'), m, 'W'));
       });
       if (showLoads && realLoads && (e.eps || e.kappa)) {
         // Thermal marks of the exam sheets, at mid-length: a small square for the elongation ε
@@ -377,21 +384,22 @@ const Draft = (() => {
         symbols += support(x, y, axes, ox, oy, centralHinges.has(n.id), springs);
         // Imposed settlement: a short arrow beyond the support, captioned in multiples of δ = Fb³/EJ.
         const normal = item.type === 'roller' ? Mechanics.restraints({nodes: [{id: n.id, supports: [item]}]})[0].dir : [0, 0];
-        [[item.ux, 1, 0], [item.uy, 0, -1], [item.un, normal[0], -normal[1]]].forEach(([moved, ax, ay]) => {
+        const key = field => n.id + '.supports[' + si + '].' + field;
+        [[item.ux, 1, 0, 'ux'], [item.uy, 0, -1, 'uy'], [item.un, normal[0], -normal[1], 'un']].forEach(([moved, ax, ay, field]) => {
           if (!moved) return;
           const sign = Math.sign(moved), cx = x + ox * 44 + Math.abs(ay) * 12 * (ox ? 0 : 1), cy = y + oy * 44;
           symbols += line(cx - ay * 9, cy + ax * 9, cx + ay * 9, cy - ax * 9, green, 1) +
               arrow(cx - ax * sign * 9, cy - ay * sign * 9, cx + ax * sign * 9, cy + ay * sign * 9, green, 1.4) +
-              label(cx + ox * 16 + (ox ? 0 : 14), cy + oy * 10 + 4, caption(moved, 'δ'), green, 11);
+              label(cx + ox * 16 + (ox ? 0 : 14), cy + oy * 10 + 4, symbolic(key(field), moved, 'δ'), green, 11);
         });
         if (item.ur)
-          symbols += label(x + ox * 44, y + oy * 44 + 4, caption(item.ur, 'φ'), green, 11);
+          symbols += label(x + ox * 44, y + oy * 44 + 4, symbolic(key('ur'), item.ur, 'φ'), green, 11);
       });
       if (showLoads && realLoads) {
-        symbols += pointLoad(x, y, n.fx, 0, caption(n.fx, 'F'), (x-w/2)*n.fx>0) +
-            pointLoad(x, y, 0, n.fy, caption(n.fy, 'F'));
+        symbols += pointLoad(x, y, n.fx, 0, symbolic(n.id + '.fx', n.fx, 'F'), (x-w/2)*n.fx>0) +
+            pointLoad(x, y, 0, n.fy, symbolic(n.id + '.fy', n.fy, 'F'));
         if (n.m)
-          symbols += couple(x, y, n.m, caption(n.m,'W'));
+          symbols += couple(x, y, n.m, symbolic(n.id + '.m', n.m,'W'));
       }
       for (const d of shown) {
         if (d.kind !== 'r' || d.k !== i) continue;
