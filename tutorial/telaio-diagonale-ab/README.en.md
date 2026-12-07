@@ -1,26 +1,66 @@
-[Italiano](README.md) · [Tutorial index](../README.en.md)
+[🇮🇹 Italiano](README.md) · **🇬🇧 English**
 
-# Frame with diagonal AB and rotational spring at I
+# Frame with diagonal AB and spring at I
 
-Choose **Models → Frame with diagonal AB and rotational spring at I** or open [modello.json](modello.json). The frame has nine nodes and ten beams. AB is $\sqrt{5}\,b$ long. Its roller at B slides vertically relative to BD. The end of CD slides vertically at D and the end of IG slides horizontally at G. AC is hinged at A, and AF is hinged at F. H and E are pinned supports. The roller at I supplies a vertical reaction.
+Choose **Models → Frame with diagonal AB and rotational spring at I** or **Open** and load [modello.json](modello.json). The model is the sheet **a2001a.148** of *Esercizi vari su PLV 2009-2026*, with the letters, loads and redundant unknown of the solution: every number below is the published one.
 
-![Frame, connections and loads](schema.svg)
+![Frame with the diagonal AB, a slider at D, a rotational spring and a slider between I and G](schema.svg)
 
-## Loads and provisional data
+## 1. How it is entered in the editor
 
-The reference values are $b=550$ mm, $F=2510$ N and $k_I=4EJ/b$. The model applies $H_A=-F$, $V_C=-F$, $W_D=-Fb$ and a uniform load of $F/b$ to the left on GE. The trapezium on HF is interpreted as imposed curvature with the wider edge at the top. The photograph cuts off the legend. The calculation assumes uniform $EJ$ and $\theta_{HF}=-Fb/EJ$. To change the coefficients, edit the imposed curvature of HF and the rotational spring at the I end of IG, then select **Solve**.
+- Supports: a pinned support at H, vertical rollers at C, at I and at E.
+- The diagonal AB, $\sqrt5\,b$ long, is hinged at A and has at B an internal roller that slides vertically: it transmits a horizontal force only.
+- Slider at D on member CD, sliding across the member. Hinges at A on member AC, at F on member AF, at H on member HF, at E on members DE and GE.
+- Rotational spring $k_{IG}=EJ/b$ at I and a slider at G that slides along member IG.
+- Loads: $H_A=-F$, $W_D=-W$, $q_{DE}=-q$ and the curvature $\theta_{FI}=-bF/EJ$.
+- Unknown of the solution: $X=W_{FI}$.
 
-## Force method
+## 2. The virtual work table
 
-Release the couple $X=W_{IG}$ while retaining the external roller. A positive couple acts counterclockwise on IG at I. In the unit system apply equal and opposite couples on the two sides of the release. Only HF, FI and IG carry bending moment in this system.
+In the **Virtual work** tab the table lists each member read from both ends. This table adds the two rows and the springs, imposed strains and settlements.
 
-With $t=\theta_{HF}EJ/(Fb)$ and $K=k_I b/EJ>0$, compatibility gives
+| Contribution | $\delta_o$ in $Fb^2/EJ$ | $f$ in $b/EJ$ |
+| --- | ---: | ---: |
+| HF | 0 | 1/3 |
+| FI | 7/3 | 26/3 |
+| IG | 1 | 3 |
+| FI, curvature | 4 | 0 |
+| IG, spring | 3 | 9 |
+| **Total** | **31/3** | **21** |
 
 $$
--\frac{13}{36}-\frac{t}{6}
-+\left(\frac43+\frac{1}{K}\right)\frac{X}{Fb}=0.
+X=W_{FI}=-\frac{31}{63}Fb.
 $$
 
-The unit bending moment on HF varies from zero at H to $-1/3$ at F, giving the curvature term $-t/6$. The spring contributes $1/K$ to the flexibility. With $t=-1$ and $K=4$, compatibility gives $-7/36+(19/12)X/(Fb)=0$. The solution is **$X=7Fb/57$**, or approximately **169.54 N·m**. In the internal force diagrams, check that the moment at B, the shear on CD and the axial force on IG are all zero.
+## 3. Results to compare
 
-![Final diagrams for the initial parameters](diagrammi.svg)
+| Member | $N/F$ | $M(0)/(Fb)$ | $M(L)/(Fb)$ |
+| --- | ---: | ---: | ---: |
+| AB | 2√5/5 | −1 | 0 |
+| AC | −1 | 0 | 1/2 |
+| CD | −1 | 1/2 | 1/2 |
+| DE | 0 | 1/2 | 0 |
+| AF | −1/2 | 1 | 0 |
+| DB | 0 | 1 | 0 |
+| GE | 10/21 | 0 | 0 |
+| HF | −1 | 0 | 31/63 |
+| FI | 0 | 31/63 | 10/21 |
+| IG | 0 | 10/21 | 0 |
+
+![Final diagrams of axial force, shear force and bending moment](diagrammi.svg)
+
+## 4. Section check
+
+The **Cross-section** tab reads the internal forces in section D of beam DB, with the lower edge on the dashed side: with $b=930$ mm and $F=3570$ N they are $N=0$ N, $T=−3570.0$ N and $M=3,320,100$ N·mm. These are the values of the solution:
+
+| Quantity | Value |
+| --- | ---: |
+| $A$ | 1,190 mm² |
+| $y_g$ | 24.42 mm |
+| $J_u$ | 572,929 mm⁴ |
+| $S^*$ at the point at $y=49$ mm | 9,755 mm³ |
+| $\sigma_m$ | −229.4 N/mm² |
+| $\sigma_c$, $\tau_c$ at point * | −142.5 and 8.683 N/mm² |
+| von Mises at point * | 143.2 N/mm² |
+
+[Tutorial index](../README.en.md)

@@ -1,28 +1,66 @@
-[English](README.en.md) · [Indice](../README.md)
+**🇮🇹 Italiano** · [🇬🇧 English](README.en.md)
 
 # Telaio con diagonale AB e molla in I
 
-Apri **Modelli → Telaio con diagonale AB e molla in I**, oppure carica [modello.json](modello.json). Lo schema ha nove nodi e dieci travi. La diagonale AB ha lunghezza $\sqrt{5}\,b$. Il carrello alla sua estremità B scorre verticalmente rispetto al montante BD. In D l’estremo di CD può scorrere verticalmente e in G quello di IG può scorrere orizzontalmente. In A la cerniera appartiene ad AC e in F ad AF. H ed E sono cerniere a terra e I è un carrello a reazione verticale.
+Scegli **Modelli → Telaio con diagonale AB e molla in I** oppure **Apri** e carica [modello.json](modello.json). Il modello è la traccia **a2001a.148** di *Esercizi vari su PLV 2009-2026*, con le lettere, i carichi e l’incognita iperstatica della soluzione: ogni numero qui sotto è quello pubblicato.
 
-![Telaio, collegamenti e carichi](schema.svg)
+![Telaio con diagonale AB, pattino in D, molla rotazionale e pattino fra I e G](schema.svg)
 
-## Carichi e dati da confermare
+## 1. Come è inserito nell’editor
 
-I dati di riferimento sono $b=550$ mm, $F=2510$ N e $k_I=4EJ/b$. Il modello applica $H_A=-F$, $V_C=-F$, $W_D=-Fb$ e un carico uniforme su GE diretto verso sinistra, di intensità $F/b$. Il segno su HF è interpretato come una curvatura impressa, con il lato più largo del trapezio in alto. La legenda è tagliata. Il calcolo assume $EJ$ uniforme e $\theta_{HF}=-Fb/EJ$.
+- Vincoli: cerniera a terra in H, carrelli verticali in C, in I e in E.
+- La diagonale AB, lunga $\sqrt5\,b$, è incernierata in A e ha in B un carrello interno che scorre in verticale: trasmette solo una forza orizzontale.
+- Pattino in D sull’asta CD, che scorre di traverso all’asta. Cerniere in A sull’asta AC, in F sull’asta AF, in H sull’asta HF, in E sulle aste DE e GE.
+- Molla rotazionale $k_{IG}=EJ/b$ in I e pattino in G che scorre lungo l’asta IG.
+- Carichi: $H_A=-F$, $W_D=-W$, $q_{DE}=-q$ e curvatura $\theta_{FI}=-bF/EJ$.
+- Incognita della soluzione: $X=W_{FI}$.
 
-Per usare altri coefficienti, seleziona **HF → Deformazioni impresse → θ** e **IG → Molle rotazionali agli estremi → k in I**. Poi premi **Calcola**. Le azioni sono espresse in $F$ e $Fb$, con $Fb=1380{,}5$ N·m.
+## 2. Il quadro dei lavori virtuali
 
-## Calcolo con il metodo delle forze
+Nella scheda **Lavori virtuali** il quadro riporta ogni asta letta dai due estremi. La tabella somma le due righe e aggiunge molle, deformazioni impresse e cedimenti.
 
-Scegli come incognita $X=W_{IG}$, positiva in senso antiorario sull’estremità I della trave IG. Nella principale rilascia la coppia in I mantenendo il carrello esterno. Nel servizio applica una coppia unitaria sulle due facce del rilascio, con versi opposti. Solo HF, FI e IG hanno momento di servizio diverso da zero.
-
-Indica con $t=\theta_{HF}EJ/(Fb)$ e $K=k_I b/EJ$ i coefficienti delle proprietà. Con $K>0$, l’equazione di congruenza normalizzata è
+| Contributo | $\delta_o$ in $Fb^2/EJ$ | $f$ in $b/EJ$ |
+| --- | ---: | ---: |
+| HF | 0 | 1/3 |
+| FI | 7/3 | 26/3 |
+| IG | 1 | 3 |
+| FI, curvatura | 4 | 0 |
+| IG, molla | 3 | 9 |
+| **Totale** | **31/3** | **21** |
 
 $$
--\frac{13}{36}-\frac{t}{6}
-+\left(\frac43+\frac{1}{K}\right)\frac{X}{Fb}=0.
+X=W_{FI}=-\frac{31}{63}Fb.
 $$
 
-Il termine $-t/6$ viene dalla curvatura impressa su HF, dove il momento unitario va da zero in H a $-1/3$ in F. Il termine $1/K$ viene dalla deformabilità della molla. Con $t=-1$ e $K=4$ la congruenza diventa $-7/36+(19/12)X/(Fb)=0$. Si ottiene **$X=7Fb/57$**, pari a circa **169,54 N·m**. In **Azioni interne** puoi confrontare i tre stati. Il momento si annulla in B, il taglio è nullo su CD e lo sforzo normale è nullo su IG.
+## 3. Risultati da confrontare
 
-![Diagrammi finali per i valori iniziali dei parametri](diagrammi.svg)
+| Asta | $N/F$ | $M(0)/(Fb)$ | $M(L)/(Fb)$ |
+| --- | ---: | ---: | ---: |
+| AB | 2√5/5 | −1 | 0 |
+| AC | −1 | 0 | 1/2 |
+| CD | −1 | 1/2 | 1/2 |
+| DE | 0 | 1/2 | 0 |
+| AF | −1/2 | 1 | 0 |
+| DB | 0 | 1 | 0 |
+| GE | 10/21 | 0 | 0 |
+| HF | −1 | 0 | 31/63 |
+| FI | 0 | 31/63 | 10/21 |
+| IG | 0 | 10/21 | 0 |
+
+![Diagrammi finali di normale, taglio e momento](diagrammi.svg)
+
+## 4. Verifica della sezione
+
+La scheda **Sezione** legge le azioni nella sezione D della trave DB, con il lembo inferiore sul tratteggio: con $b=930$ mm e $F=3570$ N valgono $N=0$ N, $T=−3570,0$ N e $M=3 320 100$ N·mm. Sono i valori della soluzione:
+
+| Grandezza | Valore |
+| --- | ---: |
+| $A$ | 1 190 mm² |
+| $y_g$ | 24,42 mm |
+| $J_u$ | 572 929 mm⁴ |
+| $S^*$ nel punto a $y=49$ mm | 9 755 mm³ |
+| $\sigma_m$ | −229,4 N/mm² |
+| $\sigma_c$, $\tau_c$ nel punto * | −142,5 e 8,683 N/mm² |
+| von Mises nel punto * | 143,2 N/mm² |
+
+[Indice dei tutorial](../README.md)

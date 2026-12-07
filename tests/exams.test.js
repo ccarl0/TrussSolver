@@ -17,76 +17,93 @@ function check(r, table) {
 }
 const unknown = r => r.descriptors[r.free[0]].label;
 
-test('Tema 2: carrello interno inclinato, molla rotazionale e carichi su un lato', () => {
-  const r = solve(exam(2));
+const r5 = Math.sqrt(5);
+// Each model is a sheet of "Esercizi vari su PLV 2009-2026": unknown, virtual work terms and the member
+// table of AZIONI INTERNE (N at the start, M at both ends) are those of the published solution.
+
+test('Tema 1, a1905a.053: telaio chiuso con biella BE e carichi autoequilibrati', () => {
+  const r = solve(exam(1));
   assert.equal(r.X.length, 1);
-  assert.equal(unknown(r), 'W_FD');
-  near(r.X[0], 31 / 42);
-  near(r.delta[0], -31 / 18);
-  near(r.flexibility[0][0], 7 / 3);
+  assert.equal(unknown(r), 'W_BC');
+  near(r.X[0], -13 / 16);
+  near(r.delta[0], 13 / 6);
+  near(r.flexibility[0][0], 8 / 3);
+  // The elongation 2b²F/EJ of BE enters the known term with N′εL = −4Fb²/EJ.
+  near(r.work0[0][3].imposed, -4);
   check(r, [
-    ['A/B', -1 / 3, 2 / 3, 0], ['C/A', -53 / 84, 0, 11 / 42], ['D/E', -2 / 3, 0, -5 / 6],
-    ['F/D', -31 / 84, -31 / 42, 0], ['G/E', -1 / 3, 1 / 6, 5 / 6], ['B/G', -1 / 3, 0, 1 / 6],
-    ['A/D', -13 / 14, 25 / 42, 0], ['C/F', -31 / 42, 0, -31 / 42]
+    ['A/B', -1 / 4, -1 / 4, 13 / 16], ['B/C', -1 / 4, 13 / 16, 0], ['A/D', -17 / 32, 1 / 4, 0], ['B/E', -33 / 16, 0, 0],
+    ['C/F', 51 / 32, 0, -9 / 4], ['D/G', -17 / 32, 0, 9 / 4], ['F/H', 51 / 32, 19 / 4, 0], ['G/E', -19 / 4, 9 / 4, 51 / 16],
+    ['E/H', -19 / 4, 51 / 16, 0]
   ]);
-  // On BG the moment has an interior minimum of −Fb/18 at b/3.
-  near(evaluate(r.final.fields[5].M, 1 / 3), -1 / 18);
 });
 
-test('Tema 11: pattini interni, carico sul lato dell’asta e molla rotazionale', () => {
+test('Tema 2, a1904a.059: carrello interno inclinato in E, molla rotazionale in B e carichi su un lato', () => {
+  const r = solve(exam(2));
+  assert.equal(r.X.length, 1);
+  assert.equal(unknown(r), 'W_CD');
+  near(r.X[0], -1 / 14);
+  near(r.delta[0], 1 / 6);
+  near(r.flexibility[0][0], 7 / 3);
+  check(r, [
+    ['A/B', -1 / 14, 0, 1 / 14], ['C/D', 43 / 14, 1 / 14, 0], ['E/F', -1, 0, 1 / 2], ['F/G', -1, 1 / 2, 1 / 2],
+    ['B/D', -1 / 28, 1 / 14, 0], ['D/G', 0, 0, -1 / 2], ['A/C', -27 / 28, 0, 15 / 14], ['C/E', -1, 2, 0]
+  ]);
+  near(r.final.vector[r.descriptors.findIndex(d => d.label === 'H_D')], 7 / 2);
+});
+
+test('Tema 11, a1601a.001: pattini interni, carico sul lato dell’asta e molla rotazionale', () => {
   const r = solve(exam(11));
   assert.equal(r.X.length, 1);
   assert.equal(unknown(r), 'W_AD');
-  near(r.X[0], 39 / 31);
-  near(r.delta[0], -13 / 4);
+  near(r.X[0], 57 / 31);
+  near(r.delta[0], -19 / 4);
   near(r.flexibility[0][0], 31 / 12);
   check(r, [
-    ['A/B', 5 / 2, 39 / 31, 0], ['B/C', 5 / 2, 0, 1], ['D/E', 1, 139 / 62, 3 / 2], ['F/G', -5 / 2, 0, 3],
-    ['G/H', -5 / 2, 4, 4], ['A/D', -23 / 62, -39 / 31, 77 / 62], ['B/E', -163 / 62, 0, 0],
-    ['C/H', 0, 1, -4], ['E/G', -3, 3 / 2, 1]
+    ['A/B', 7 / 2, 57 / 31, 0], ['B/C', 7 / 2, 0, 1], ['D/E', -1, 165 / 62, 5 / 2], ['F/G', -7 / 2, 0, 3],
+    ['G/H', -7 / 2, 6, 6], ['A/D', -5 / 62, -57 / 31, 103 / 62], ['B/E', -181 / 62, 0, 0],
+    ['C/H', 0, 1, -6], ['E/G', -3, 5 / 2, 3]
   ]);
   // The sliders leave no shear in EG at G and no axial force in CH.
   const eg = r.final.fields[8];
   near(evaluate(eg.T, 1), 0);
-  near(evaluate(eg.T, 0), -1);
+  near(evaluate(eg.T, 0), 1);
 });
 
-test('Tema 8: doppio pendolo a terra, carrello con molla traslazionale e asta inclinata', () => {
+test('Tema 8, a1803a.061: doppio pendolo a terra, carrello con molla traslazionale e asta inclinata', () => {
   const r = solve(exam(8));
   assert.equal(r.X.length, 1);
-  assert.equal(unknown(r), 'W_BC');
-  near(r.X[0], -553 / 264);
-  near(r.delta[0], 553 / 24);
-  near(r.flexibility[0][0], 11);
+  assert.equal(unknown(r), 'W_D');
+  near(r.X[0], -73 / 66);
+  near(r.delta[0], 73 / 24);
+  near(r.flexibility[0][0], 11 / 4);
   near(r.elements[0].L, 5);
   check(r, [
-    ['A/B', -1647 / 1760, 0, 553 / 264], ['B/C', -1, 553 / 264, 289 / 176], ['C/D', 7 / 20, 289 / 176, -301 / 66],
-    ['D/E', 7 / 20, 23 / 4, 0], ['F/C', -23 / 8, 27 / 4, 0], ['F/G', -27 / 20, -23 / 4, 0],
-    ['G/H', -27 / 20, 0, 23 / 4], ['H/E', 23 / 8, 23 / 4, 0]
+    ['A/B', 3879 / 880, 0, 521 / 132], ['B/C', 4, 521 / 132, -7 / 88], ['C/D', 37 / 10, -7 / 88, -152 / 33],
+    ['D/E', 37 / 10, -7 / 2, 0], ['F/C', 1 / 4, 3 / 2, 0], ['F/G', 3 / 10, -1 / 2, 0], ['G/H', 3 / 10, 0, -3 / 2],
+    ['H/E', 7 / 4, -3 / 2, 0]
   ]);
-  // The roller in E pushes on its spring with 4F, but no virtual reaction acts there.
+  // The roller in E pushes on its spring with 4F.
   near(r.final.vector[r.descriptors.findIndex(d => d.label === 'H_E')], 4);
-  near(r.final.vector[r.descriptors.findIndex(d => d.label === 'V_A')], -239 / 1056);
-  near(r.supportX[0][0][0].spring, 0);
+  near(r.final.vector[r.descriptors.findIndex(d => d.label === 'V_A')], -1063 / 528);
 });
 
-test('Tema 13: cedimento imposto in I, carrello interno in F e asta lunga √5 b', () => {
+test('Tema 13, a1603a.094: cedimento imposto in I, carrello interno in F e asta lunga √5 b', () => {
   const r = solve(exam(13));
   assert.equal(r.X.length, 1);
-  assert.equal(unknown(r), 'V_G');
-  near(r.X[0], -59 / 8);
-  near(r.delta[0], 295 / 6);
-  near(r.flexibility[0][0], 20 / 3);
-  // The settlement enters the known term with the work of the virtual reaction, −V_I v_I = 3.
-  near(r.support0[0][0].settle, 3);
-  near(r.elements[4].L, Math.sqrt(5));
+  assert.equal(unknown(r), 'H_I');
+  near(r.X[0], -4 / 5);
+  near(r.delta[0], 1 / 3);
+  near(r.flexibility[0][0], 5 / 12);
+  // The settlement 8b³F/EJ enters the known term with −V_I′ v_I = −2Fb³/EJ.
+  near(r.support0[0].find(p => p.label === 'V_I').settle, -2);
+  near(r.elements[4].L, r5);
   check(r, [
-    ['A/B', 0, 0, 4], ['B/C', 5 / 4, 0, 5 / 2], ['C/D', 0, 5 / 2, 0], ['D/E', 0, 0, -5 / 2],
-    ['F/E', -Math.sqrt(5) / 4, 0, 5 / 2], ['B/G', 13 / 4, 4, 9], ['G/H', -5, 9, 3 / 4],
-    ['H/F', 33 / 8, -1 / 4, 43 / 4], ['F/I', 11, 43 / 4, 0]
+    ['A/B', 0, 0, -12], ['B/C', 3 / 4, 0, 3 / 2], ['C/D', 0, 3 / 2, 0], ['D/E', 0, 0, -3 / 2],
+    ['F/E', -3 * r5 / 20, 0, 3 / 2], ['B/G', -21 / 4, -12, -9], ['G/H', -3, -9, -107 / 20],
+    ['H/F', -73 / 40, -27 / 20, -43 / 20], ['F/I', -4 / 5, -43 / 20, 0]
   ]);
-  near(evaluate(r.final.fields[4].T, 0), Math.sqrt(5) / 2);
-  near(evaluate(r.final.fields[8].T, 0), -43 / 8);
+  near(evaluate(r.final.fields[4].T, 0), 3 * r5 / 10);
+  near(evaluate(r.final.fields[8].T, 0), 43 / 40);
 });
 
 // A sheet that is not among the models: three internal rollers, a rotational spring beside a roller,
@@ -122,23 +139,24 @@ test('Tema di controllo: carrelli interni, molla, doppio pendolo e asta √5 b i
   near(evaluate(r.primary.fields[5].M, 2), 2);
 });
 
-test('Telaio con diagonale AB: scorrimenti, carico su GE e congruenza della molla in I', () => {
-  const model = structuredClone(examples.find(m => m.release === 'I/G/mi'));
+test('a2001a.148, telaio con diagonale AB: scorrimenti, carico su DE e molla in I', () => {
+  const model = structuredClone(examples.find(m => m.release === 'F/I/mi'));
   const r = solve(model);
   assert.equal(r.X.length, 1);
-  assert.equal(unknown(r), 'W_IG');
-  assert.deepEqual(model.ref, {b: 550, F: 2510});
-  near(r.elements[0].L, Math.sqrt(5));
-  near(r.delta[0], -7 / 36);
-  near(r.flexibility[0][0], 19 / 12);
-  near(r.X[0], 7 / 57);
-  // The vertical roller at B transfers a horizontal force only. The D slider releases shear
-  // on CD, the G slider releases the axial force on IG, and the hinge at E releases moment.
-  check(r, [['A/B', 4 / Math.sqrt(5), -2, 0], ['C/D', -3, 1, 1],
-            ['G/E', 43 / 114, -1 / 2, 0], ['I/G', 0, -7 / 57, -1 / 2]]);
-  const hf = model.members.findIndex(e => e.a === 'H' && e.b === 'F');
-  near(r.work0[0][hf].imposed, 1 / 6);
-  model.members.find(e => e.a === 'I' && e.b === 'G').springI = 3;
-  model.members[hf].kappa = 2;
-  near(solve(model).X[0], 5 / 12);
+  assert.equal(unknown(r), 'W_FI');
+  assert.deepEqual(model.ref, {b: 930, F: 3570});
+  near(r.elements[0].L, r5);
+  near(r.delta[0], 31 / 3);
+  near(r.flexibility[0][0], 21);
+  near(r.X[0], -31 / 63);
+  // The vertical roller at B passes a horizontal force only, the D slider releases the shear on CD,
+  // the G slider the axial force on IG.
+  check(r, [['A/B', 2 / r5, -1, 0], ['A/C', -1, 0, 1 / 2], ['C/D', -1, 1 / 2, 1 / 2], ['D/E', 0, 1 / 2, 0],
+            ['A/F', -1 / 2, 1, 0], ['D/B', 0, 1, 0], ['G/E', 10 / 21, 0, 0], ['H/F', -1, 0, 31 / 63],
+            ['F/I', 0, 31 / 63, 10 / 21], ['I/G', 0, 10 / 21, 0]]);
+  const fi = model.members.findIndex(e => e.a === 'F' && e.b === 'I');
+  near(r.work0[0][fi].imposed, 4);
+  // A stiffer spring changes the unknown.
+  model.members.find(e => e.a === 'I' && e.b === 'G').springI = 4;
+  near(solve(model).X[0], -97 / 171);
 });

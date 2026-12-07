@@ -4,17 +4,21 @@ const assert = require('node:assert/strict');
 const {solve} = require('../src/solver');
 const {examples} = require('../src/examples');
 const Section = require('../src/section');
-const exam = number => examples.find(m => m.title.startsWith('Tema ' + number + ' '));
+// Models by sheet: the five themes and the frame with the diagonal AB.
+const exam = number => number === 'a2001a' ? examples.find(m => m.release === 'F/I/mi') :
+    examples.find(m => m.title.startsWith('Tema ' + number + ' '));
 const near = (a, b, tolerance = 1e-9) => assert.ok(Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b)), `${a} ≠ ${b}`);
 const rounded = (value, digits) => Number(value.toFixed(digits));
 
-// [tema, A, Ju, Jv, yg, N, T, M, xm, ym, σm, σc, τc, σ von Mises, S*]
+// [tema, A, Ju, Jv, yg, N, T, M, xm, ym, σm, σc, τc, σ von Mises, S*] of the published solutions:
+// a1905a.053, a1904a.059, a1803a.061 (T printed as 4078), a1601a.001, a1603a.094, a2001a.148.
 const published = [
-  [1, 1183, 549474, 139287, 38.98, -2391, 6375, -3060000, 14, 0, -219.1, -135.6, 15.87, 138.3, 9573],
-  [2, 1332, 341004, 150768, 31.01, -3740, -4675, -2384250, 12, 0, -219.6, -128.8, 8.484, 129.6, 7426],
-  [8, 894, 284424, 80442, 19.9, -1674, 3565, 1782500, 30, 53, -209.3, -127.9, 12.49, 129.7, 5978],
-  [11, 558, 198314, 34074, 31.66, 0, -1950, -1310400, 12, 0, -209.2, -149.7, 5.271, 150.0, 3216],
-  [13, 612, 225968, 40716, 32.65, 1495, 2300, 1407600, 12, 0, 205.8, 156.0, 5.954, 156.3, 3510]
+  [1, 973, 502361, 90409, 36.06, 2040, -6080, 3161600, 14, 0, 229.0, 134.6, 15.03, 137.1, 8695],
+  [2, 996, 312739, 49968, 24.73, -1660, -3320, 2622800, 30, 53, -238.8, -129.7, 5.842, 130.1, 6603],
+  [8, 840, 261182, 78120, 18.55, 8621, 4077.5, -1467900, 30, 54, 209.5, 158.9, 11.33, 160.1, 4355],
+  [11, 612, 225968, 40716, 32.65, 0, -1925, -1452000, 12, 0, -209.8, -158.4, 4.983, 158.6, 3510],
+  [13, 1044, 366752, 76464, 25.73, 0, -3360, -2956800, 36, 55, 236.0, -151.0, 5.174, 151.3, 6777],
+  ['a2001a', 1190, 572929, 139315, 24.42, 0, -3570, 3320100, 35, 64, -229.4, -142.5, 8.683, 143.2, 9755]
 ];
 for (const [number, area, ju, jv, yg, n, t, m, xm, ym, sm, sc, tc, vm, s] of published)
   test('Sezione del tema ' + number + ': proprietà e tensioni come nella soluzione', () => {
@@ -48,7 +52,7 @@ test('Profilo della sezione: tratti inclinati, corda e momento statico', () => {
   assert.ok(!Section.valid([[0, 10], [5]]) && !Section.valid([[5, 10], [0, 10]]) && Section.valid(roof));
   // Seen from the other end of the member the moment changes sign and the shear does not.
   const model = structuredClone(exam(1)), r = solve(model), direct = Section.actions(model, r);
-  model.section = {...model.section, from: 'F', to: 'H'};
+  model.section = {...model.section, from: 'H', to: 'F'};
   const turned = Section.actions(model, r);
   near(turned.m, -direct.m);
   near(turned.t, direct.t);

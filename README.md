@@ -110,17 +110,19 @@ Il **tratteggio** accanto a ogni asta indica il lato teso per momento positivo. 
 
 ## Temi già pronti
 
-Cinque temi sono già inseriti e confrontati con le soluzioni pubblicate. Ognuno ha una guida passo per passo.
+Sei temi d’esame sono già inseriti e confrontati con le soluzioni pubblicate. Ognuno ha una guida passo per passo.
 
 | Tema | Che cosa contiene | Risultato |
 | --- | --- | --- |
-| [Tema 1](tutorial/01-telaio-con-biella/README.md) | Telaio senza vincoli a terra, biella con elongazione termica | W_AE = −13/16 Fb |
-| [Tema 2](tutorial/02-telaio-con-molla/README.md) | Carrello interno su piano inclinato, molla rotazionale | W_FD = 31/42 Fb |
-| [Tema 8](tutorial/08-doppio-pendolo-e-molla/README.md) | Doppio pendolo, molla traslazionale, curvatura termica | W_BC = −553/264 Fb |
-| [Tema 11](tutorial/11-pattini-interni/README.md) | Pattini interni, carichi su un lato del nodo | W_AD = 39/31 Fb |
-| [Tema 13](tutorial/13-cedimento-imposto/README.md) | Cedimento imposto, asta lunga √5 b | V_G = −59/8 F |
+| [Tema 1](tutorial/01-telaio-con-biella/README.md) · a1905a.053 | Telaio senza vincoli a terra, biella con elongazione termica | W_BC = −13/16 Fb |
+| [Tema 2](tutorial/02-telaio-con-molla/README.md) · a1904a.059 | Carrello interno su piano inclinato, molla rotazionale | W_CD = −1/14 Fb |
+| [Tema 8](tutorial/08-doppio-pendolo-e-molla/README.md) · a1803a.061 | Doppio pendolo, molla traslazionale, curvatura termica | W_D = −73/66 Fb |
+| [Tema 11](tutorial/11-pattini-interni/README.md) · a1601a.001 | Pattini interni, carichi su un lato del nodo | W_AD = 57/31 Fb |
+| [Tema 13](tutorial/13-cedimento-imposto/README.md) · a1603a.094 | Cedimento imposto, asta lunga √5 b | H_I = −4/5 F |
 
-Modello aggiuntivo dalla foto: [telaio con diagonale AB e molla in I](tutorial/telaio-diagonale-ab/README.md). La guida riporta il calcolo con la molla da $4EJ/b$ e la curvatura assunta su HF.
+Sesto modello: [telaio con diagonale AB e molla in I](tutorial/telaio-diagonale-ab/README.md), traccia a2001a.148, con W_FI = −31/63 Fb.
+
+Ogni tema è una traccia di *Esercizi vari su PLV 2009-2026* con le sue lettere, i suoi carichi e l’incognita della soluzione: iperstatica, quadro dei lavori virtuali, diagrammi e verifica della sezione coincidono con i valori pubblicati.
 
 L’[indice dei tutorial](tutorial/README.md) spiega come leggere schemi e segni.
 
@@ -158,4 +160,4 @@ node scripts/build-standalone.cjs
 node --test
 ```
 
-Confrontano il solutore con casi analitici e i cinque temi con le soluzioni pubblicate.
+Confrontano il solutore con casi analitici e i sei temi d’esame con le soluzioni pubblicate.

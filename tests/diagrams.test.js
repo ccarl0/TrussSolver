@@ -51,22 +51,22 @@ test('Il lato delle ordinate N e T segue il riferimento, i segni N e T rimangono
   }
 });
 
-test('Tratteggi e quote del primo tema: sotto le aste orizzontali e a ovest dei montanti', () => {
+test('Tratteggi e quote del primo tema: sotto le aste orizzontali e a est dei montanti', () => {
   const model=Models.examples[0], r=Mechanics.solve(model);
   for (const [k,e] of model.members.entries()) {
     const a=model.nodes.find(n=>n.id===e.a), b=model.nodes.find(n=>n.id===e.b);
     assert.equal(e.fiberSide,'right');
     if (b.y===a.y) assert.ok(b.x>a.x); // right of an eastward member is below it
-    else assert.ok(b.y<a.y);            // right of a southward member is west of it
-    if(e.a==='A' && e.b==='E') {
+    else assert.ok(b.y>a.y);            // right of a northward member is east of it
+    if(e.a==='B' && e.b==='C') {
       const field=draft.diagramField(e,r.final.fields[k],'M');
       assert.equal(draft.fraction(Mechanics.evaluate(field,0)),'13/16');
     }
   }
   const svg=draw(model,r,r.final,'N');
-  assert.match(svg,/>57\/16</);
+  assert.match(svg,/>-33\/16</);
   assert.match(svg,/>N \[F\]</);
-  assert.match(draw(model),/>7q</);
+  assert.match(draw(model),/>5q</);
   assert.match(draw(model),/>2b</);
 });
 

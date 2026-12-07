@@ -50,7 +50,8 @@ test('Tema 13: normale e taglio dell’asta inclinata quotati con √5', () => {
     draft.draw(svg, model, draft.viewport(model.nodes, 620, 420), {result: r, state: r.final, component});
     return svg.innerHTML;
   };
-  assert.match(draw('N'), />-√5\/4</);
-  assert.match(draw('T'), />√5\/2</);
-  assert.match(draw('M'), />43\/4</);
+  // As on the sheet a1603a.094: N = −3√5/20 F and T = 3√5/10 F on FE, M = −107/20 Fb in H on GH.
+  assert.match(draw('N'), />-3√5\/20</);
+  assert.match(draw('T'), />3√5\/10</);
+  assert.match(draw('M'), />-107\/20</);
 });

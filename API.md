@@ -87,7 +87,7 @@ I file salvati prima della versione 3, con `"support": "pin"` e le molle sul nod
 | Reazione del primo vincolo del nodo G, componente V | `r/G/1` | `V_G` |
 | Reazione del secondo vincolo del nodo B | `r/B/1/1` | `V_B,2` se anche il primo dà V, altrimenti `V_B` |
 | Sforzo normale dell’asta AB | `A/B/n` | `N_AB` |
-| Coppia all’estremo a dell’asta AE | `A/E/mi` | `W_AE` |
+| Coppia all’estremo a dell’asta BC | `B/C/mi` | `W_BC` |
 | Coppia all’estremo b dell’asta AE | `A/E/mj` | `W_EA` |
 
 Componenti: 0 = H, 1 = V, 2 = W, 3 = R del carrello inclinato.

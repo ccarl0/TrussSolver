@@ -53,12 +53,12 @@ test('Cedimenti e molle dei vincoli entrano nel lavoro virtuale', () => {
 test('Corpo libero: solo spostamenti relativi, come la rotazione relativa a una cerniera', () => {
   const exam = examples[0];
   assert.throws(() => displacement(exam, {loads: [{node: 'G', fx: 1}]}), /spostamento assoluto non è definito/);
-  // A relative rotation is self-balanced: the end of CD at D turns with respect to the node D.
-  const relative = displacement(exam, {loads: [{member: 'C/D', end: 'D', m: 1}, {node: 'D', m: -1}]});
+  // A relative rotation is self-balanced: the end of AD at D turns with respect to the node D.
+  const relative = displacement(exam, {loads: [{member: 'A/D', end: 'D', m: 1}, {node: 'D', m: -1}]});
   assert.equal(relative.kind, 'rotation');
   assert.ok(Number.isFinite(relative.value) && Math.abs(relative.value) > 1e-9);
-  // The imposed elongation of the bar AB moves its ends apart: N' ε L with a unit pair along AB.
-  const apart = displacement(exam, {loads: [{node: 'A', fx: -1}, {node: 'B', fx: 1}]});
+  // The imposed elongation of the bar BE moves its ends apart: N' ε L with a unit pair along BE.
+  const apart = displacement(exam, {loads: [{node: 'B', fx: -1}, {node: 'E', fx: 1}]});
   assert.ok(apart.terms.some(t => Math.abs(t.stretch) > 1e-9));
 });
 

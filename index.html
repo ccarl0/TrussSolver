@@ -784,9 +784,13 @@ const I18n = (() => {
     'Se ti è stato utile, offrimi un caffè ☕': 'If it helped you, buy me a coffee ☕',
     // Models
     'Telaio con diagonale AB e molla in I': 'Frame with diagonal AB and rotational spring at I',
-    'Il modello assume rigidezza flessionale EJ uniforme e curvatura impressa θ su HF pari a −Fb/EJ. Il coefficiente della curvatura è da confermare sulla traccia.':
-      'The model assumes uniform flexural rigidity EJ and imposed curvature θ of −Fb/EJ on HF. The curvature coefficient still needs to be checked against the exercise sheet.',
-    'Tema 1 · Telaio con biella AB': 'Exam 1 · Frame with bar AB',
+    'Traccia a1905a.053. Soluzione: X = W_BC = −13/16 Fb.': 'Exam sheet a1905a.053. Solution: X = W_BC = −13/16 Fb.',
+    'Traccia a1904a.059. Soluzione: X = W_CD = −1/14 Fb.': 'Exam sheet a1904a.059. Solution: X = W_CD = −1/14 Fb.',
+    'Traccia a1803a.061. Soluzione: X = W_D = −73/66 Fb.': 'Exam sheet a1803a.061. Solution: X = W_D = −73/66 Fb.',
+    'Traccia a1601a.001. Soluzione: X = W_AD = 57/31 Fb.': 'Exam sheet a1601a.001. Solution: X = W_AD = 57/31 Fb.',
+    'Traccia a1603a.094. Soluzione: X = H_I = −4/5 F.': 'Exam sheet a1603a.094. Solution: X = H_I = −4/5 F.',
+    'Traccia a2001a.148. Soluzione: X = W_FI = −31/63 Fb.': 'Exam sheet a2001a.148. Solution: X = W_FI = −31/63 Fb.',
+    'Tema 1 · Telaio con biella BE': 'Exam 1 · Frame with bar BE',
     'Tema 2 · Carrello inclinato e molla rotazionale': 'Exam 2 · Inclined roller and rotational spring',
     'Tema 8 · Doppio pendolo e molla traslazionale': 'Exam 8 · Double pendulum and translational spring',
     'Tema 11 · Pattini interni e carico su un lato': 'Exam 11 · Internal sliders and one-sided load',
@@ -1821,51 +1825,54 @@ const Models = (() => {
       }));
     return '';
   }
+  // The six models are exam sheets of "Esercizi vari su PLV 2009-2026", with the letters, loads, unknown
+  // and section check of the sheet, so that every result can be compared with the published solution.
+  // Tema 1, a1905a.053: telaio chiuso senza vincoli a terra, biella BE con elongazione termica.
   const firstExam = {
-    title: 'Tema 1 · Telaio con biella AB',
-    ref: {b: 480, F: 1500},
-    // Section of beam HF at H, lower edge on the dashed side: width profile in mm and quota of point *.
-    section: {from: 'H', to: 'F', at: 'H', cut: 15, profile: [[0, 21], [14, 21], [14, 7], [50, 7], [50, 49], [63, 49]]},
+    title: 'Tema 1 · Telaio con biella BE',
+    note: 'Traccia a1905a.053. Soluzione: X = W_BC = −13/16 Fb.',
+    ref: {b: 520, F: 1280},
+    // Section of beam FH at F, lower edge on the dashed side: width profile in mm and quota of point *.
+    section: {from: 'F', to: 'H', at: 'F', cut: 15, profile: [[0, 21], [14, 21], [14, 7], [55, 7], [55, 49], [63, 49]]},
     grid: 1 / 2,
     axial: false,
-    // W_AE, the couple that node A applies to the end A of member AE.
-    release: 'A/E/mi',
+    // W_BC, the couple that node B applies to the end B of member BC.
+    release: 'B/C/mi',
     nodes: [
-      node('E', 0, 0, 'free', {fx: 2}), node('F', 2, 0), node('A', 0, 2, 'free', {fx: -3}),
-      node('B', 2, 2), node('C', 0, 4), node('D', 1, 4), node('G', 2, 4, 'free', {fx: 1}),
-      node('H', 1, 0, 'free', {m: 5})
+      node('A', 0, 0), node('D', 1, 0), node('G', 2, 0, 'free', {fx: -1}), node('B', 0, 2, 'free', {fx: 3}),
+      node('E', 2, 2), node('C', 0, 4, 'free', {fx: -2}), node('F', 1, 4, 'free', {m: -7}), node('H', 2, 4)
     ],
     members: [
-      beam('A', 'B', {type: 'bar', eps: -1}), beam('C', 'D', {hj: true}), beam('A', 'E', {hj: true}),
-      beam('C', 'A'), beam('B', 'F', {hj: true}), beam('G', 'B'), beam('H', 'F'),
-      beam('D', 'G', {qy: -7}), beam('E', 'H', {qy: 7})
+      beam('A', 'B'), beam('B', 'C', {hj: true}), beam('A', 'D', {hj: true}), beam('B', 'E', {type: 'bar', eps: 2}),
+      beam('C', 'F', {qy: -5}), beam('D', 'G', {qy: 5}), beam('F', 'H'), beam('G', 'E'), beam('E', 'H', {hj: true})
     ]
   };
-  // Tema 2: carrello interno su piano inclinato in B, molla rotazionale in F, carichi su un lato del nodo.
+  // Tema 2, a1904a.059: carrello interno su piano inclinato in E, molla rotazionale in B, carichi su un lato del nodo.
   const inclinedRoller = {
     title: 'Tema 2 · Carrello inclinato e molla rotazionale',
-    ref: {b: 510, F: 5610},
-    section: {from: 'D', to: 'E', at: 'E', cut: 13,
-              profile: [[0, 24], [12, 24], [12, 12], [35, 12], [35, 48], [48, 48], [54, 0]]},
+    note: 'Traccia a1904a.059. Soluzione: X = W_CD = −1/14 Fb.',
+    ref: {b: 790, F: 1660},
+    section: {from: 'C', to: 'E', at: 'C', cut: 40, profile: [[0, 36], [6, 36], [12, 12], [41, 12], [41, 24], [53, 24]]},
     grid: 1 / 2,
     axial: false,
-    release: 'F/D/mi',
+    release: 'C/D/mi',
     nodes: [
-      node('E', 0, 2, 'rollerX'), node('G', 1, 2), node('B', 2, 2), node('D', 0, 1, 'rollerX'),
-      node('A', 2, 1, 'free', {m: -1}), node('F', 0, 0), node('C', 2, 0, 'rollerY')
+      node('A', 0, 0, 'rollerY'), node('B', 2, 0), node('C', 0, 1, 'free', {m: -1}), node('D', 2, 1, 'rollerX'),
+      node('E', 0, 2), node('F', 1, 2), node('G', 2, 2, 'rollerX')
     ],
     members: [
-      beam('A', 'B', {fxJ: -1}), beam('C', 'A', {hi: true, eps: -1, fxI: -1}), beam('D', 'E', {hi: true}),
-      beam('F', 'D', {hj: true, springI: 3}), beam('G', 'E'),
-      beam('B', 'G', {qy: -1, hi: true, slideI: 'incl', slideIdx: 1, slideIdy: 1}), beam('A', 'D', {hj: true}),
-      beam('C', 'F', {hi: true})
+      beam('A', 'B', {hi: true}), beam('C', 'D', {hj: true}),
+      beam('E', 'F', {qy: -1, hi: true, slideI: 'incl', slideIdx: 1, slideIdy: -1}), beam('F', 'G'),
+      beam('B', 'D', {springI: 3, hj: true}), beam('D', 'G', {hi: true}), beam('A', 'C', {hi: true, eps: -1, fxI: -1}),
+      beam('C', 'E', {fxJ: -1})
     ]
   };
-  // Tema 11: pattini interni in C e in G, carico V_CB sul lato dell'asta, molla rotazionale in A.
+  // Tema 11, a1601a.001: pattini interni in C e in G, carico V_CB sul lato dell'asta, molla rotazionale in A.
   const internalSliders = {
     title: 'Tema 11 · Pattini interni e carico su un lato',
-    ref: {b: 420, F: 780},
-    section: {from: 'C', to: 'H', at: 'H', cut: 9, profile: [[0, 18], [5, 18], [5, 6], [48, 6], [48, 42], [53, 42]]},
+    note: 'Traccia a1601a.001. Soluzione: X = W_AD = 57/31 Fb.',
+    ref: {b: 440, F: 550},
+    section: {from: 'C', to: 'H', at: 'H', cut: 8, profile: [[0, 18], [6, 18], [6, 6], [48, 6], [48, 42], [54, 42]]},
     grid: 1 / 2,
     axial: false,
     release: 'A/D/mi',
@@ -1876,63 +1883,67 @@ const Models = (() => {
     members: [
       beam('A', 'B', {qy: -1, springI: 4, hj: true}), beam('B', 'C', {hi: true, fyJ: -1}),
       beam('D', 'E', {mI: -1}), beam('F', 'G'), beam('G', 'H'), beam('A', 'D'),
-      beam('B', 'E', {type: 'bar', eps: -1}), beam('C', 'H', {slideI: 'axis'}), beam('E', 'G', {qx: 1, slideJ: 'normal'})
+      beam('B', 'E', {type: 'bar', eps: -1}), beam('C', 'H', {slideI: 'axis'}), beam('E', 'G', {qx: -1, slideJ: 'normal'})
     ]
   };
-  // Tema 8: doppio pendolo a terra in D, carrello con molla traslazionale in E, asta inclinata AB.
+  // Tema 8, a1803a.061: doppio pendolo a terra in D, carrello con molla traslazionale in E, asta inclinata AB.
   const springSupport = {
     title: 'Tema 8 · Doppio pendolo e molla traslazionale',
-    ref: {b: 250, F: 1240},
-    section: {from: 'G', to: 'H', at: 'H', cut: 40, profile: [[0, 42], [12, 42], [12, 6], [41, 6], [41, 18], [53, 18]]},
+    note: 'Traccia a1803a.061. Soluzione: X = W_D = −73/66 Fb.',
+    ref: {b: 180, F: 2330},
+    section: {from: 'D', to: 'E', at: 'D', cut: 45, profile: [[0, 42], [12, 42], [12, 6], [47, 6], [47, 18], [54, 18]]},
     grid: 1,
     axial: false,
-    release: 'B/C/mi',
+    // W_D, the couple of the double pendulum in D.
+    release: 'r/D/2',
     nodes: [
-      node('A', 0, 3, 'rollerY'), node('B', 4, 0), node('C', 6, 0), node('D', 8, 0, 'sliderY'),
-      node('E', 10, 0, {type: 'rollerX', kx: 4}), node('F', 6, 5, 'free', {m: -1}), node('G', 8, 5), node('H', 10, 5)
+      node('A', 0, 2, 'rollerY'), node('B', 4, 5), node('C', 6, 5), node('D', 8, 5, 'sliderY'),
+      node('E', 10, 5, {type: 'rollerX', kx: 4}), node('F', 6, 0, 'free', {m: -1}), node('G', 8, 0), node('H', 10, 0)
     ],
     members: [
-      beam('A', 'B', {kappa: -1, fxI: 1}), beam('B', 'C'), beam('C', 'D'), beam('D', 'E', {hj: true}),
-      beam('F', 'C', {hj: true}), beam('F', 'G', {hj: true}), beam('G', 'H'), beam('H', 'E', {qx: -1, hj: true})
+      beam('A', 'B', {kappa: -1, fxI: -4}), beam('B', 'C'), beam('C', 'D'), beam('D', 'E', {hj: true}),
+      beam('F', 'C', {hj: true}), beam('F', 'G', {hj: true}), beam('G', 'H', {qy: -1}), beam('H', 'E', {hj: true})
     ]
   };
-  // Tema 13: cedimento verticale imposto in I, carrello interno in F, asta inclinata FE lunga √5 b.
+  // Tema 13, a1603a.094: cedimento verticale imposto in I, carrello interno in F, asta inclinata FE lunga √5 b.
   const settlement = {
     title: 'Tema 13 · Cedimento imposto e asta inclinata',
-    ref: {b: 340, F: 460},
-    section: {from: 'B', to: 'G', at: 'G', cut: 8, profile: [[0, 18], [6, 18], [6, 6], [48, 6], [48, 42], [54, 42]]},
+    note: 'Traccia a1603a.094. Soluzione: X = H_I = −4/5 F.',
+    ref: {b: 440, F: 560},
+    section: {from: 'A', to: 'B', at: 'B', cut: 7, profile: [[0, 48], [6, 48], [6, 12], [41, 12], [41, 24], [55, 24]]},
     grid: 1,
     axial: false,
-    release: 'r/G/1',
+    release: 'r/I/0',
     nodes: [
-      node('A', 0, 1, 'free', {fy: 2}), node('B', 2, 1), node('C', 2, 2), node('D', 4, 2), node('E', 6, 2),
-      node('F', 4, 1), node('G', 2, 0, 'rollerY'), node('H', 4, 0, 'rollerX', {m: 1}),
-      node('I', 6, 1, {type: 'pin', uy: 3})
+      node('A', 0, 1, 'free', {fy: -6}), node('B', 2, 1), node('C', 2, 2), node('D', 4, 2), node('E', 6, 2),
+      node('F', 4, 1), node('G', 2, 0, 'rollerY'), node('H', 4, 0, 'rollerX', {m: -4}),
+      node('I', 6, 1, {type: 'pin', uy: 8})
     ],
     members: [
-      beam('A', 'B'), beam('B', 'C', {qx: 5, hi: true}), beam('C', 'D'), beam('D', 'E'),
+      beam('A', 'B'), beam('B', 'C', {qx: 3, hi: true}), beam('C', 'D'), beam('D', 'E'),
       beam('F', 'E', {hi: true, slideI: 'incl', slideIdx: 1, slideIdy: 0}), beam('B', 'G'),
-      beam('G', 'H', {kappa: 4}), beam('H', 'F'), beam('F', 'I')
+      beam('G', 'H', {kappa: 1}), beam('H', 'F'), beam('F', 'I')
     ]
   };
-  // Frame from the photograph. Dimensions and loads are normalized by b and F.
+  // a2001a.148: diagonale AB con carrello verticale in B, pattino in D, molla rotazionale in I.
   const photographedFrame = {
     title: 'Telaio con diagonale AB e molla in I',
-    ref: {b: 550, F: 2510},
-    note: 'Il modello assume rigidezza flessionale EJ uniforme e curvatura impressa θ su HF pari a −Fb/EJ. Il coefficiente della curvatura è da confermare sulla traccia.',
+    note: 'Traccia a2001a.148. Soluzione: X = W_FI = −31/63 Fb.',
+    ref: {b: 930, F: 3570},
+    section: {from: 'D', to: 'B', at: 'D', cut: 49, profile: [[0, 49], [13, 49], [13, 7], [50, 7], [50, 21], [64, 21]]},
     grid: 1 / 2,
     axial: false,
-    release: 'I/G/mi',
+    release: 'F/I/mi',
     nodes: [
       node('H', 0, 0, 'pin'), node('F', 1, 0), node('I', 3, 0, 'rollerY'), node('G', 4, 0),
-      node('A', 1, 1, 'free', {fx: -1}), node('C', 2, 1, 'free', {fy: -1}),
-      node('D', 3, 1, 'free', {m: -1}), node('E', 4, 1, 'pin'), node('B', 3, 2)
+      node('A', 1, 1, 'free', {fx: -1}), node('C', 2, 1, 'rollerY'),
+      node('D', 3, 1, 'free', {m: -1}), node('E', 4, 1, 'rollerY'), node('B', 3, 2)
     ],
     members: [
       beam('A', 'B', {hj: true, slideJ: 'incl', slideJdx: 0, slideJdy: 1}),
-      beam('A', 'C', {hi: true}), beam('C', 'D', {slideJ: 'normal'}), beam('D', 'E', {hj: true}),
-      beam('A', 'F', {hj: true}), beam('B', 'D'), beam('G', 'E', {hj: true, qx: -1}),
-      beam('H', 'F', {hi: true, kappa: -1}), beam('F', 'I'), beam('I', 'G', {springI: 4, slideJ: 'axis'})
+      beam('A', 'C', {hi: true}), beam('C', 'D', {slideJ: 'normal'}), beam('D', 'E', {hj: true, qy: -1}),
+      beam('A', 'F', {hj: true}), beam('D', 'B'), beam('G', 'E', {hj: true}),
+      beam('H', 'F', {hi: true}), beam('F', 'I', {kappa: -1}), beam('I', 'G', {springI: 1, slideJ: 'axis'})
     ]
   };
   return {node, beam, renameNode, examples: [firstExam, inclinedRoller, springSupport, internalSliders, settlement, photographedFrame]};

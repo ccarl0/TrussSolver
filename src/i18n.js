@@ -29,9 +29,13 @@ const I18n = (() => {
     'Se ti è stato utile, offrimi un caffè ☕': 'If it helped you, buy me a coffee ☕',
     // Models
     'Telaio con diagonale AB e molla in I': 'Frame with diagonal AB and rotational spring at I',
-    'Il modello assume rigidezza flessionale EJ uniforme e curvatura impressa θ su HF pari a −Fb/EJ. Il coefficiente della curvatura è da confermare sulla traccia.':
-      'The model assumes uniform flexural rigidity EJ and imposed curvature θ of −Fb/EJ on HF. The curvature coefficient still needs to be checked against the exercise sheet.',
-    'Tema 1 · Telaio con biella AB': 'Exam 1 · Frame with bar AB',
+    'Traccia a1905a.053. Soluzione: X = W_BC = −13/16 Fb.': 'Exam sheet a1905a.053. Solution: X = W_BC = −13/16 Fb.',
+    'Traccia a1904a.059. Soluzione: X = W_CD = −1/14 Fb.': 'Exam sheet a1904a.059. Solution: X = W_CD = −1/14 Fb.',
+    'Traccia a1803a.061. Soluzione: X = W_D = −73/66 Fb.': 'Exam sheet a1803a.061. Solution: X = W_D = −73/66 Fb.',
+    'Traccia a1601a.001. Soluzione: X = W_AD = 57/31 Fb.': 'Exam sheet a1601a.001. Solution: X = W_AD = 57/31 Fb.',
+    'Traccia a1603a.094. Soluzione: X = H_I = −4/5 F.': 'Exam sheet a1603a.094. Solution: X = H_I = −4/5 F.',
+    'Traccia a2001a.148. Soluzione: X = W_FI = −31/63 Fb.': 'Exam sheet a2001a.148. Solution: X = W_FI = −31/63 Fb.',
+    'Tema 1 · Telaio con biella BE': 'Exam 1 · Frame with bar BE',
     'Tema 2 · Carrello inclinato e molla rotazionale': 'Exam 2 · Inclined roller and rotational spring',
     'Tema 8 · Doppio pendolo e molla traslazionale': 'Exam 8 · Double pendulum and translational spring',
     'Tema 11 · Pattini interni e carico su un lato': 'Exam 11 · Internal sliders and one-sided load',

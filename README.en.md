@@ -106,17 +106,19 @@ The **dashed line** beside each member marks the side in tension for a positive 
 
 ## Ready-made exams
 
-Five exams are already entered and checked against the published solutions. Each has a step-by-step guide.
+Six exam sheets are already entered and checked against the published solutions. Each has a step-by-step guide.
 
 | Exam | What it contains | Result |
 | --- | --- | --- |
-| [Exam 1](tutorial/01-telaio-con-biella/README.en.md) | Frame without supports, bar with thermal elongation | W_AE = −13/16 Fb |
-| [Exam 2](tutorial/02-telaio-con-molla/README.en.md) | Internal roller on an inclined plane, rotational spring | W_FD = 31/42 Fb |
-| [Exam 8](tutorial/08-doppio-pendolo-e-molla/README.en.md) | Double pendulum, translational spring, thermal curvature | W_BC = −553/264 Fb |
-| [Exam 11](tutorial/11-pattini-interni/README.en.md) | Internal sliders, loads on one side of the node | W_AD = 39/31 Fb |
-| [Exam 13](tutorial/13-cedimento-imposto/README.en.md) | Imposed settlement, member √5 b long | V_G = −59/8 F |
+| [Exam 1](tutorial/01-telaio-con-biella/README.en.md) · a1905a.053 | Frame without supports, bar with thermal elongation | W_BC = −13/16 Fb |
+| [Exam 2](tutorial/02-telaio-con-molla/README.en.md) · a1904a.059 | Internal roller on an inclined plane, rotational spring | W_CD = −1/14 Fb |
+| [Exam 8](tutorial/08-doppio-pendolo-e-molla/README.en.md) · a1803a.061 | Double pendulum, translational spring, thermal curvature | W_D = −73/66 Fb |
+| [Exam 11](tutorial/11-pattini-interni/README.en.md) · a1601a.001 | Internal sliders, loads on one side of the node | W_AD = 57/31 Fb |
+| [Exam 13](tutorial/13-cedimento-imposto/README.en.md) · a1603a.094 | Imposed settlement, member √5 b long | H_I = −4/5 F |
 
-Additional model from a photograph: [frame with diagonal AB and spring at I](tutorial/telaio-diagonale-ab/README.en.md). The guide uses a spring stiffness of $4EJ/b$ and gives the assumed curvature on HF.
+Sixth model: [frame with diagonal AB and spring at I](tutorial/telaio-diagonale-ab/README.en.md), sheet a2001a.148, with W_FI = −31/63 Fb.
+
+Each model is a sheet of *Esercizi vari su PLV 2009-2026* with its letters, its loads and the unknown of the solution: redundant, virtual work table, diagrams and section check match the published values.
 
 The [tutorial index](tutorial/README.en.md) explains how to read schemes and signs.
 
@@ -154,4 +156,4 @@ node scripts/build-standalone.cjs
 node --test
 ```
 
-They compare the solver with analytic cases and the five exams with the published solutions.
+They compare the solver with analytic cases and the six exam sheets with the published solutions.

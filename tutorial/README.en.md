@@ -6,13 +6,15 @@ Each exam opens from the **Models** menu of the editor, or with **Open** by choo
 
 | Exam | What it shows | Unknown |
 | --- | --- | --- |
-| [1 · Free frame with bar AB](01-telaio-con-biella/README.en.md) | Structure without supports, thermal elongation, change of the unknown | W_AE = −13/16 Fb |
-| [2 · Inclined roller and rotational spring](02-telaio-con-molla/README.en.md) | Internal roller on an inclined plane, spring in the PVW, cross-section with sloping sides | W_FD = 31/42 Fb |
-| [8 · Double pendulum and translational spring](08-doppio-pendolo-e-molla/README.en.md) | Double-pendulum support, elastic support, thermal curvature | W_BC = −553/264 Fb |
-| [11 · Internal sliders](11-pattini-interni/README.en.md) | Sliders between members, loads on one side of the node | W_AD = 39/31 Fb |
-| [13 · Imposed settlement](13-cedimento-imposto/README.en.md) | Settlement of a support, force unknown, length √5 b | V_G = −59/8 F |
+| [1 · Free frame with bar BE](01-telaio-con-biella/README.en.md) · a1905a.053 | Structure without supports, thermal elongation, change of the unknown | W_BC = −13/16 Fb |
+| [2 · Inclined roller and rotational spring](02-telaio-con-molla/README.en.md) · a1904a.059 | Internal roller on an inclined plane, spring in the PVW, cross-section with sloping sides | W_CD = −1/14 Fb |
+| [8 · Double pendulum and translational spring](08-doppio-pendolo-e-molla/README.en.md) · a1803a.061 | Double-pendulum support, elastic support, thermal curvature | W_D = −73/66 Fb |
+| [11 · Internal sliders](11-pattini-interni/README.en.md) · a1601a.001 | Sliders between members, loads on one side of the node | W_AD = 57/31 Fb |
+| [13 · Imposed settlement](13-cedimento-imposto/README.en.md) · a1603a.094 | Settlement of a support, force unknown, length √5 b | H_I = −4/5 F |
 
-Additional model from a photograph: [frame with diagonal AB and spring at I](telaio-diagonale-ab/README.en.md). The guide uses a spring stiffness of $4EJ/b$ and gives the assumed curvature on HF.
+| [Frame with diagonal AB and spring at I](telaio-diagonale-ab/README.en.md) · a2001a.148 | Vertical internal roller, sliders, rotational spring, thermal curvature | W_FI = −31/63 Fb |
+
+Each model is a sheet of *Esercizi vari su PLV 2009-2026*: letters, loads, unknown and section are those of the sheet, and every guide gives the values of the published solution.
 
 ## How to read schemes and results
 
