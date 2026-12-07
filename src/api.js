@@ -15,6 +15,7 @@ const TrussAPI = (() => {
   const Numbers = typeof NumericDisplay !== 'undefined' ? NumericDisplay : need('NumericDisplay', './numbers');
   const Section = typeof CrossSection !== 'undefined' ? CrossSection : need('CrossSection', './section');
   const Words = typeof I18n !== 'undefined' ? I18n : need('I18n', './i18n');
+  const Symbols = typeof Symbolic !== 'undefined' ? Symbolic : need('Symbolic', './symbolic');
   /* eslint-enable no-undef */
   const VERSION = 3;
 
@@ -40,7 +41,9 @@ const TrussAPI = (() => {
       ref: ['object', undefined, '{b: mm, F: N} valori di riferimento per la sezione'],
       section: ['object', undefined, '{from, to, at, cut, profile: [[y, larghezza], ...]} verifica della sezione in mm'],
       note: ['string', undefined, 'nota mostrata nell’editor'],
-      displacements: ['list', [], 'spostamenti da calcolare con il PLV: ["v_C", "φ_B", "φ_AB", "Δφ_AB"] o [{name, loads: [...]}]']
+      displacements: ['list', [], 'spostamenti da calcolare con il PLV: ["v_C", "φ_B", "φ_AB", "Δφ_AB"] o [{name, loads: [...]}]'],
+      symbols: ['object', undefined, 'simboli dei campi, scritti dall’editor: {"A/B.qy": "-q", "C.supports[0].kr": "K"}. Si possono scrivere anche nei campi: "qy": "-q"'],
+      values: ['object', undefined, 'valori numerici dei simboli per diagrammi e numeri: {"q": 1, "K": 3}. Predefinito 1']
     },
     displacement: {
       name: ['string', undefined, 'nome dello spostamento nei risultati'],
@@ -176,6 +179,12 @@ const TrussAPI = (() => {
       if (![1, 2, 3].includes(version))
         error('version', 'Unknown file version ' + JSON.stringify(version) + '. Supported: 1, 2, 3.');
       source = source.model;
+    }
+    // Symbols in the fields ("qy": "-q", "kr": "K") move to model.symbols; each field gets its numeric value.
+    if (Symbols) {
+      const extracted = Symbols.extract(source);
+      errors.push(...extracted.errors);
+      source = extracted.model;
     }
     // Copies the known fields of one object, with type checks and defaults, and reports the others.
     function read(object, table, path, extra = []) {
@@ -519,6 +528,22 @@ const TrussAPI = (() => {
         return {name: request.name, error: solverError(err)};
       }
     });
+    // Symbolic results when the model has symbols: one text per value, as on the solved exercises.
+    if (model.symbols && Symbols) {
+      try {
+        const s = Symbols.analyze(model, r), item = x => ({text: x.text, value: clean(x.value)});
+        result.symbolic = {
+          symbols: Symbols.names(model), compliances: s.variables,
+          unknowns: s.unknowns.map(u => ({symbol: u.symbol, label: u.label, ...item(u)})),
+          reactions: s.reactions.map(x => ({label: x.label, node: x.node, ...item(x)})),
+          members: s.members.map(m => ({name: m.name, ...Object.fromEntries(['N', 'T', 'M'].map(part =>
+              [part, Object.fromEntries(Object.entries(m[part]).map(([at, x]) => [at, item(x)]))]))})),
+          displacements: s.displacements.map(d => d.error ? {name: d.name, error: d.error} : {name: d.name, kind: d.kind, ...item(d)})
+        };
+      } catch (err) {
+        result.symbolic = {error: solverError(err)};
+      }
+    }
     if (model.section && Section) {
       const s = Section.evaluate(model, r);
       if (s)

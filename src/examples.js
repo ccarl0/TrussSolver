@@ -51,6 +51,12 @@ const Models = (() => {
       model.release = [swap(parts[0]), swap(parts[1]), parts[2]].join('/');
     if (model.section)
       Object.assign(model.section, {from: swap(model.section.from), to: swap(model.section.to), at: swap(model.section.at)});
+    // Symbols are kept by field: A.fx, A.supports[0].kr, A/B.qy.
+    if (model.symbols)
+      model.symbols = Object.fromEntries(Object.entries(model.symbols).map(([key, text]) => {
+        const [head, ...rest] = key.split('.');
+        return [[head.split('/').map(swap).join('/'), ...rest].join('.'), text];
+      }));
     return '';
   }
   const firstExam = {

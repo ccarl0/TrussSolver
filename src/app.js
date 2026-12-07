@@ -108,8 +108,21 @@
                 esc(t)}</option>`)
         .join('');
   }
+  // Key of model.symbols for a field of the selected node or member, or '' where symbols are not allowed.
+  function symbolKey(key) {
+    const o = obj();
+    if (!Symbolic.symbolFields.has(key)) return '';
+    return selection[0] === 'n' ? Symbolic.keys.node(o.id, key) : selection[0] === 'e' ? Symbolic.keys.member(o.a, o.b, key) : '';
+  }
+  // A symbol typed in a field: q, -2q, q/2 for loads, K or 4K for stiffnesses, which must be positive.
+  function symbolTerm(key, text) {
+    const t = Symbolic.parseTerm(text);
+    const stiffness = ['springI', 'springJ', 'ea', ...Mechanics.springKeys].includes(key);
+    return t && !(stiffness && (t.coef < 0 || t.name === 'F')) ? t : null;
+  }
   function field(key, title, value) {
-    const shown = ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value);
+    const symbol = model.symbols && model.symbols[symbolKey(key)];
+    const shown = symbol || (ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value));
     return `<label>${title}<input type="text" data-numeric data-prop="${key}" value="${esc(shown)}" required></label>`;
   }
   function check(key, title, value) {
@@ -138,7 +151,8 @@
   const springTitles = ['k orizzontale [EJ/b³]', 'k verticale [EJ/b³]', 'k rotazionale [EJ/b]', 'k normale al piano [EJ/b³]'];
   const moveTitles = ['u orizzontale [Fb³/EJ]', 'v verticale [Fb³/EJ]', 'φ rotazione ↺ [Fb²/EJ]', 'w normale al piano [Fb³/EJ]'];
   function supportField(s, key, title, value) {
-    const shown = ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value);
+    const symbol = Symbolic.symbolFields.has(key) && model.symbols && model.symbols[Symbolic.keys.support(obj().id, s, key)];
+    const shown = symbol || (ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value));
     return `<label>${title}<input type="text" data-numeric data-support="${s}" data-support-prop="${key}" value="${esc(shown)}" required></label>`;
   }
   function supportsEditor(n) {
@@ -162,6 +176,29 @@
   }
   // Text of the model for the JSON box: the same document that Save writes.
   const modelText = () => JSON.stringify({...model, grid: step}, null, 1);
+  // Symbols written in the fields, with the numeric value used for diagrams and numbers.
+  function symbolDetails() {
+    const list = Symbolic.names(model), plain = ui.decimals ? NumericDisplay.plain : NumericDisplay.inputFraction;
+    return `<details class="model-opts"${list.length ? ' open' : ''}><summary>${tr('Simboli')}</summary><p class="help">${
+      tr('Nei campi di carichi, cedimenti, deformazioni impresse e molle puoi scrivere un simbolo, come q, -2q, W/2 o K: i risultati compaiono anche in forma simbolica, come sulle soluzioni. Qui scegli il valore numerico di ogni simbolo per i diagrammi.')}</p>${
+      list.length ? '<div class="props">' + list.map(s => `<label>${esc(s.name)} ${s.role === 'stiff' ? tr('(rigidezza)') : ''}<input data-symbol-value="${
+        esc(s.name)}" data-symbol-role="${s.role}" value="${esc(plain(s.value))}"></label>`).join('') + '</div>' : ''}</details>`;
+  }
+  function symbolHandlers() {
+    document.querySelectorAll('[data-symbol-value]').forEach(input => input.onchange = () => {
+      const value = NumericDisplay.parse(input.value), name = input.dataset.symbolValue;
+      if (!Number.isFinite(value) || value === 0 || (input.dataset.symbolRole === 'stiff' && value < 0)) {
+        input.setCustomValidity(tr('Inserisci un valore diverso da zero, positivo per una rigidezza.'));
+        input.reportValidity();
+        input.oninput = () => input.setCustomValidity('');
+        return;
+      }
+      change(() => {
+        model.values = {...(model.values || {}), [name]: value};
+        Symbolic.refresh(model);
+      });
+    });
+  }
   // Section check of the exam sheets: reference values, beam, node, width profile and point *.
   function sectionDetails() {
     const s = model.section, ref = model.ref || {b: 1000, F: 1000};
@@ -244,19 +281,26 @@
         return;
       }
       const value = NumericDisplay.parse(input.value);
+      const skey = Symbolic.symbolFields.has(key) ? Symbolic.keys.support(n.id, s, key) : '';
+      if (!Number.isFinite(value) && skey && symbolTerm(key, input.value)) {
+        change(() => Symbolic.assign(model, skey, list()[s], key, input.value));
+        return;
+      }
       if (!Number.isFinite(value) || (Mechanics.springKeys.includes(key) && value < 0)) {
-        input.setCustomValidity(tr('Inserisci un decimale o una frazione valida. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
+        input.setCustomValidity(tr('Inserisci un numero, una frazione o un simbolo come q, -2q o K. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
         input.reportValidity();
         input.oninput = () => input.setCustomValidity('');
         return;
       }
       change(() => {
         const item = list()[s];
+        if (skey) Symbolic.clear(model, skey);
         if (value || key === 'dx' || key === 'dy') item[key] = value;
         else delete item[key];
       });
     });
     document.querySelectorAll('[data-support-remove]').forEach(button => button.onclick = () => change(() => {
+      Symbolic.dropSupport(model, n.id, +button.dataset.supportRemove);
       list().splice(+button.dataset.supportRemove, 1);
       keepRelease();
     }));
@@ -332,7 +376,7 @@
           `<div class="setting"><span>${tr('Schema')}</span><strong>${tr('Telaio piano')}</strong></div><div class="setting"><span>${tr('Vincoli esterni')}</span><strong>${
               restraint}</strong></div><div class="setting"><span>${tr('Unità')}</span><strong>F · b · EJ</strong></div><span class="cap">${tr('Metodo delle forze')}</span>` +
           select('release', tr('Incognita da rilasciare'), releaseList(), model.release) +
-          check('axial', tr('Includi la deformabilità assiale'), model.axial) + sectionDetails() +
+          check('axial', tr('Includi la deformabilità assiale'), model.axial) + symbolDetails() + sectionDetails() +
           `<details class="model-opts"><summary>${tr('Impostazioni del disegno')}</summary><div class="props"><label class="span2">${tr('Nome del modello')}<input id="rename" maxlength="70" value="${
               esc(tr(model.title))}"></label><label>${tr('Passo griglia [b]')}<select id="grid">${
               options([.1, .25, .5, 1, 2].map(n => [n, fmt(n)]), step)}</select></label></div></details>` +
@@ -352,11 +396,23 @@
     document.querySelectorAll('[data-prop]').forEach(input => input.onchange = () => {
       const key = input.dataset.prop, numeric = input.hasAttribute('data-numeric');
       const value = numeric ? NumericDisplay.parse(input.value) : input.type === 'checkbox' ? input.checked : input.value;
+      const skey = numeric ? symbolKey(key) : '';
+      if (numeric && !Number.isFinite(value) && skey && symbolTerm(key, input.value)) {
+        change(() => Symbolic.assign(model, skey, o, key, input.value));
+        return;
+      }
       if (numeric && (!Number.isFinite(value) || (['ei', 'ea'].includes(key) && value <= 0) ||
           (['springI', 'springJ', 'kx', 'ky', 'kr'].includes(key) && value < 0))) {
-        input.setCustomValidity(tr('Inserisci un decimale o una frazione valida. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
+        input.setCustomValidity(tr('Inserisci un numero, una frazione o un simbolo come q, -2q o K. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
         input.reportValidity();
         input.oninput = () => input.setCustomValidity('');
+        return;
+      }
+      if (skey && model.symbols && model.symbols[skey]) {
+        change(() => {
+          Symbolic.clear(model, skey);
+          o[key] = value;
+        });
         return;
       }
       if (value === o[key]) return;
@@ -394,6 +450,7 @@
       }, key === 'x' || key === 'y');
     });
     sectionHandlers();
+    symbolHandlers();
     if (isNode) supportHandlers(o);
     if ($('#apply-json'))
       $('#apply-json').onclick = () => {
@@ -515,6 +572,8 @@
           '</div>';
   }
   function render() {
+    // Symbols of fields that are gone or hold 0, after a removed member or a hinge, are dropped.
+    Symbolic.prune(model);
     // Irrational member lengths, such as √5 b, tell which roots may appear in the results.
     NumericDisplay.learn(model);
     $('#model-name').textContent = tr(model.title);

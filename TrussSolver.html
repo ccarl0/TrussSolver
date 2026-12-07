@@ -426,6 +426,13 @@ h3{
   font:600 21px var(--mono);
   color:var(--green)
 }
+/* A result in symbols, as on the solution sheets: qb⁴/(3EJ), √2 εb. */
+.symbolic{
+  margin-top:8px;
+  font:italic 16px/1.45 "Cambria Math", "Times New Roman", serif;
+  color:#1d3d31;
+  overflow-wrap:anywhere
+}
 details{
   border-top:1px solid var(--light);
   padding:10px 0
@@ -1112,7 +1119,23 @@ const I18n = (() => {
         'Internal forces from the final diagram, with b = {0} mm and F = {1} N. The lower edge of the section lies on the dashed side, on the right going from {2} to {3}. The height y starts at the lower edge, u and v are the centroidal axes.',
     'Sezione con assi baricentrici ed ellisse d’inerzia': 'Section with centroidal axes and ellipse of inertia',
     'σ_m è la tensione normale di massimo valore assoluto, nel punto di quota y_m. Nel punto * di quota y_c si calcolano σ_c, τ_c e la tensione di von Mises σ_o. S* è il momento statico rispetto all’asse u della parte di sezione oltre la corda per *.':
-        'σ_m is the normal stress of largest absolute value, at the point of height y_m. At the point * of height y_c the check gives σ_c, τ_c and the von Mises stress σ_o. S* is the first moment about the u axis of the part of the section beyond the chord through *.'
+        'σ_m is the normal stress of largest absolute value, at the point of height y_m. At the point * of height y_c the check gives σ_c, τ_c and the von Mises stress σ_o. S* is the first moment about the u axis of the part of the section beyond the chord through *.',
+    // Symbols
+    'Simboli': 'Symbols',
+    'Nei campi di carichi, cedimenti, deformazioni impresse e molle puoi scrivere un simbolo, come q, -2q, W/2 o K: i risultati compaiono anche in forma simbolica, come sulle soluzioni. Qui scegli il valore numerico di ogni simbolo per i diagrammi.':
+        'In the fields of loads, settlements, imposed strains and springs you may write a symbol, such as q, -2q, W/2 or K: the results are also given in symbols, as on the solution sheets. Here you choose the numeric value of each symbol for the diagrams.',
+    '(rigidezza)': '(stiffness)',
+    'Inserisci un valore diverso da zero, positivo per una rigidezza.': 'Enter a value other than zero, positive for a stiffness.',
+    'Inserisci un numero, una frazione o un simbolo come q, -2q o K. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.':
+        'Enter a number, a fraction or a symbol such as q, -2q or K. EA and EJ must be positive and springs have a positive or zero stiffness.',
+    'Calcolo simbolico non disponibile: {0}': 'Symbolic solution not available: {0}',
+    'Azioni interne in forma simbolica': 'Internal forces in symbols',
+    'N positivo di trazione, T e M con la convenzione del diagramma: M positivo tende il lato tratteggiato.':
+        'N is positive in tension; T and M follow the diagram convention: a positive M stretches the dashed side.',
+    'Forma simbolica': 'In symbols',
+    'Sul corpo libero ogni simbolo di carico deve essere autoequilibrato per il calcolo simbolico.':
+        'On a free body each load symbol must be self-balanced for the symbolic solution.',
+    'Il calcolo simbolico non riconosce la stessa struttura rilasciata.': 'The symbolic solution does not find the same released structure.'
   };
   const languages = {it: 'Italiano', en: 'English'};
   const missing = new Set();
@@ -1790,6 +1813,12 @@ const Models = (() => {
       model.release = [swap(parts[0]), swap(parts[1]), parts[2]].join('/');
     if (model.section)
       Object.assign(model.section, {from: swap(model.section.from), to: swap(model.section.to), at: swap(model.section.at)});
+    // Symbols are kept by field: A.fx, A.supports[0].kr, A/B.qy.
+    if (model.symbols)
+      model.symbols = Object.fromEntries(Object.entries(model.symbols).map(([key, text]) => {
+        const [head, ...rest] = key.split('.');
+        return [[head.split('/').map(swap).join('/'), ...rest].join('.'), text];
+      }));
     return '';
   }
   const firstExam = {
@@ -2047,6 +2076,564 @@ if (typeof module !== 'undefined')
   module.exports = NumericDisplay;
 
 </script><script>
+/* Symbolic results of the force method, as on the solved exercises: qb⁴/(3EJ), √2 εb, qb³/K, ...
+ * Loads, settlements, imposed strains and stiffnesses of springs and bars may be written as symbols:
+ * "q", "-2δ", "3/2 W" for loads, "K", "4k", "EA" for stiffnesses. The numeric solver runs unchanged with a
+ * value for each symbol (model.values, 1 by default). The symbolic results come from two facts of the
+ * force method: they are linear in the loads, so each load symbol is solved on its own, and stiffnesses
+ * enter only the virtual work, as compliances EJ/(bK), EJ/(kb³), EJ/(b²EA). The compatibility equations
+ * are solved here with polynomial entries in those compliances: every result is a sum, one term per load
+ * symbol, of a rational function of the compliances times the symbol and its powers of b and EJ. */
+const Symbolic = (() => {
+  /* eslint-disable no-undef */
+  const M = typeof Mechanics !== 'undefined' ? Mechanics : require('./solver');
+  const Numbers = typeof NumericDisplay !== 'undefined' ? NumericDisplay : require('./numbers');
+  /* eslint-enable no-undef */
+  // Units as powers of [F, b, EJ].
+  const U = {
+    F: [1, 0, 0], Fb: [1, 1, 0], q: [1, -1, 0], eps: [1, 2, -1], kappa: [1, 1, -1], move: [1, 3, -1], turn: [1, 2, -1],
+    kLin: [0, -3, 1], kRot: [0, -1, 1], kAx: [0, -2, 1]
+  };
+  const nodeLoads = {fx: U.F, fy: U.F, m: U.Fb};
+  const supportLoads = {ux: U.move, uy: U.move, ur: U.turn, un: U.move};
+  const supportStiff = {kx: U.kLin, ky: U.kLin, kr: U.kRot, kn: U.kLin};
+  const memberLoads = {qx: U.q, qy: U.q, eps: U.eps, kappa: U.kappa, fxI: U.F, fyI: U.F, mI: U.Fb, fxJ: U.F, fyJ: U.F, mJ: U.Fb};
+  const memberStiff = {springI: U.kRot, springJ: U.kRot, ea: U.kAx};
+  const units = {F: U.F, Fb: U.Fb, 'Fb³/EJ': U.move, 'Fb²/EJ': U.turn};
+
+  // Keys of the symbols map: A.fx, A.supports[0].kr, A/B.qy.
+  const nodeKey = (id, field) => id + '.' + field;
+  const supportKey = (id, s, field) => id + '.supports[' + s + '].' + field;
+  const memberKey = (a, b, field) => a + '/' + b + '.' + field;
+  // Every field that may hold a symbol, in a fixed order, with its unit and role.
+  function places(model) {
+    const out = [];
+    const add = (key, obj, field, unit, role) => out.push({key, obj, field, unit, role});
+    for (const n of Array.isArray(model.nodes) ? model.nodes : []) {
+      if (!n || typeof n !== 'object')
+        continue;
+      for (const [f, unit] of Object.entries(nodeLoads))
+        add(nodeKey(n.id, f), n, f, unit, 'load');
+      (Array.isArray(n.supports) ? n.supports : []).forEach((item, s) => {
+        if (!item || typeof item !== 'object')
+          return;
+        for (const [f, unit] of Object.entries(supportLoads))
+          add(supportKey(n.id, s, f), item, f, unit, 'load');
+        for (const [f, unit] of Object.entries(supportStiff))
+          add(supportKey(n.id, s, f), item, f, unit, 'stiff');
+      });
+    }
+    for (const e of Array.isArray(model.members) ? model.members : []) {
+      if (!e || typeof e !== 'object')
+        continue;
+      for (const [f, unit] of Object.entries(memberLoads))
+        add(memberKey(e.a, e.b, f), e, f, unit, 'load');
+      for (const [f, unit] of Object.entries(memberStiff))
+        add(memberKey(e.a, e.b, f), e, f, unit, 'stiff');
+    }
+    return out;
+  }
+  // Fields that accept a symbol, for the editor.
+  const symbolFields = new Set([...Object.keys(nodeLoads), ...Object.keys(supportLoads), ...Object.keys(supportStiff),
+                                ...Object.keys(memberLoads), ...Object.keys(memberStiff)]);
+
+  // A symbol with an optional rational coefficient: q, -q, 2q, 3/2 q, q/2, 2·q, -δ̄, EA.
+  const NUM = '(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)';
+  const NAME = '[A-Za-z\\u0370-\\u03ff][A-Za-z0-9_\'\\u0370-\\u03ff\\u0300-\\u036f]*';
+  const TERM = new RegExp(`^([+-])?(${NUM})?(?:/(${NUM}))?[*·]?(${NAME})(?:/(${NUM}))?$`, 'u');
+  const reserved = new Set(['b', 'EJ', 'x', 's', 'L']);
+  function parseTerm(text) {
+    if (typeof text !== 'string')
+      return null;
+    const m = text.replace(/\s+/g, '').replace(/−/g, '-').match(TERM);
+    if (!m || reserved.has(m[4]))
+      return null;
+    const num = s => Number(s.replace(',', '.'));
+    let coef = m[2] ? num(m[2]) : 1;
+    if (m[3])
+      coef /= num(m[3]);
+    if (m[5])
+      coef /= num(m[5]);
+    if (m[1] === '-')
+      coef = -coef;
+    return Number.isFinite(coef) && coef !== 0 ? {coef, name: m[4]} : null;
+  }
+  const isNumber = value => typeof value === 'number' || (typeof value === 'string' && Number.isFinite(Numbers.parse(value)));
+  const valueOf = (values, name) => name === 'F' ? 1 : values && Number.isFinite(values[name]) ? values[name] : 1;
+
+  // Moves the symbols of a model, written in its fields or in model.symbols, into model.symbols and puts in each
+  // field its numeric value. Returns {model, errors}: the model is a copy.
+  function extract(source) {
+    const model = JSON.parse(JSON.stringify(source)), errors = [];
+    const given = model.symbols && typeof model.symbols === 'object' && !Array.isArray(model.symbols) ? model.symbols : {};
+    if (model.symbols !== undefined && given !== model.symbols)
+      errors.push({path: 'symbols', message: 'Expected an object {"A/B.qy": "-q", "C.supports[0].kr": "K"}.'});
+    const values = model.values && typeof model.values === 'object' && !Array.isArray(model.values) ? model.values : {};
+    if (model.values !== undefined && values !== model.values)
+      errors.push({path: 'values', message: 'Expected an object of numbers, such as {"q": 1, "K": 3}.'});
+    for (const [name, v] of Object.entries(values))
+      if (!Number.isFinite(v) || v === 0)
+        errors.push({path: 'values.' + name, message: 'Expected a number other than 0.'});
+    const symbols = {}, list = places(model), byKey = new Map(list.map(p => [p.key, p]));
+    for (const [key, text] of Object.entries(given)) {
+      if (!byKey.has(key))
+        errors.push({path: 'symbols.' + key, message: `No field "${key}". Write node.field (A.fx), node.supports[i].field (A.supports[0].kr) or a/b.field (A/B.qy).`});
+      else
+        symbols[key] = text;
+    }
+    for (const p of list) {
+      const raw = p.obj[p.field];
+      if (typeof raw === 'string' && !isNumber(raw))
+        symbols[p.key] = raw.trim();
+      else if (raw !== undefined && Object.hasOwn(given, p.key) && Number(raw) === 0)
+        delete symbols[p.key];
+    }
+    const roles = new Map();
+    for (const [key, text] of Object.entries(symbols)) {
+      const p = byKey.get(key), t = parseTerm(text), path = key;
+      if (!t) {
+        errors.push({path, message: `Not a number or a symbol: ${JSON.stringify(text)}. Write 2, "3/2", "q", "-2q", "q/2" or "K".`});
+        continue;
+      }
+      const seen = roles.get(t.name);
+      if (p.role === 'stiff') {
+        if (t.name === 'F')
+          errors.push({path, message: 'F is the unit of the loads: give the stiffness another symbol, such as K.'});
+        else if (t.coef < 0)
+          errors.push({path, message: 'A stiffness must be positive.'});
+        else if (!(valueOf(values, t.name) > 0))
+          errors.push({path: 'values.' + t.name, message: 'A stiffness needs a positive value.'});
+      }
+      if (seen && seen.role !== p.role)
+        errors.push({path, message: `"${t.name}" is used both as a load and as a stiffness.`});
+      else if (seen && p.role === 'stiff' && seen.unit.join() !== p.unit.join())
+        errors.push({path, message: `"${t.name}" is the stiffness of springs with different units: use two symbols.`});
+      if (!seen)
+        roles.set(t.name, {role: p.role, unit: p.unit});
+      p.obj[p.field] = t.coef * valueOf(values, t.name);
+    }
+    delete model.symbols;
+    delete model.values;
+    if (Object.keys(symbols).length) {
+      model.symbols = symbols;
+      const used = Object.fromEntries(Object.entries(values).filter(([name]) => roles.has(name)));
+      if (Object.keys(used).length)
+        model.values = used;
+    }
+    return {model, errors};
+  }
+  // Puts in each symbolic field of a normalized model its numeric value, after a change of model.values.
+  function refresh(model) {
+    const byKey = new Map(places(model).map(p => [p.key, p]));
+    for (const [key, text] of Object.entries(model.symbols || {})) {
+      const p = byKey.get(key), t = parseTerm(text);
+      if (p && t)
+        p.obj[p.field] = t.coef * valueOf(model.values, t.name);
+    }
+  }
+  // Names of the symbols of a model, with their role and numeric value.
+  function names(model) {
+    const byKey = new Map(places(model).map(p => [p.key, p])), out = new Map();
+    for (const [key, text] of Object.entries(model.symbols || {})) {
+      const t = parseTerm(text), p = byKey.get(key);
+      if (t && p && t.name !== 'F' && !out.has(t.name))
+        out.set(t.name, p.role);
+    }
+    return [...out].map(([name, role]) => ({name, role, value: valueOf(model.values, name)}));
+  }
+  // A field of the editor written as a symbol: stored in model.symbols, with its numeric value in the field.
+  function assign(model, key, obj, field, text) {
+    const t = parseTerm(text);
+    if (!t)
+      return false;
+    model.symbols = {...(model.symbols || {}), [key]: text.trim()};
+    obj[field] = t.coef * valueOf(model.values, t.name);
+    return true;
+  }
+  // Drops the symbols of fields that no longer exist or hold 0: a removed member, a hinge in place of a spring.
+  function prune(model) {
+    if (!model.symbols)
+      return;
+    const byKey = new Map(places(model).map(p => [p.key, p]));
+    for (const key of Object.keys(model.symbols)) {
+      const p = byKey.get(key);
+      if (!p || !p.obj[p.field])
+        delete model.symbols[key];
+    }
+    if (!Object.keys(model.symbols).length)
+      delete model.symbols;
+  }
+  // Support s of a node removed: the symbols of the supports after it move down by one place.
+  function dropSupport(model, id, s) {
+    if (!model.symbols)
+      return;
+    const prefix = id + '.supports[';
+    model.symbols = Object.fromEntries(Object.entries(model.symbols).flatMap(([key, text]) => {
+      if (!key.startsWith(prefix))
+        return [[key, text]];
+      const at = parseInt(key.slice(prefix.length), 10);
+      return at === s ? [] : [[at > s ? prefix + (at - 1) + key.slice(key.indexOf(']')) : key, text]];
+    }));
+  }
+  function clear(model, key) {
+    if (model.symbols && Object.hasOwn(model.symbols, key)) {
+      delete model.symbols[key];
+      if (!Object.keys(model.symbols).length)
+        delete model.symbols;
+    }
+  }
+
+  // Polynomials in the compliances: Map from the exponents, joined by commas, to the coefficient.
+  function algebra(count) {
+    const zeroKey = Array(count).fill(0).join(',');
+    const constant = c => c ? new Map([[zeroKey, c]]) : new Map();
+    const variable = (i, c) => {
+      const e = Array(count).fill(0);
+      e[i] = 1;
+      return new Map([[e.join(','), c]]);
+    };
+    const add = (a, b) => {
+      const out = new Map(a);
+      for (const [k, v] of b)
+        out.set(k, (out.get(k) || 0) + v);
+      return out;
+    };
+    const scale = (a, s) => new Map([...a].map(([k, v]) => [k, v * s]));
+    const mul = (a, b) => {
+      const out = new Map();
+      for (const [ka, va] of a)
+        for (const [kb, vb] of b) {
+          const ea = ka.split(',').map(Number), eb = kb.split(',').map(Number);
+          const k = ea.map((x, i) => x + eb[i]).join(',');
+          out.set(k, (out.get(k) || 0) + va * vb);
+        }
+      return out;
+    };
+    const size = a => Math.max(0, ...[...a.values()].map(Math.abs));
+    const clean = (a, reference = size(a)) =>
+        new Map([...a].filter(([, v]) => Math.abs(v) > 1e-11 * Math.max(reference, 1e-300)));
+    const evaluate = (a, x) => [...a].reduce((s, [k, v]) => s + v * k.split(',').reduce((p, e, i) => p * x[i] ** Number(e), 1), 0);
+    function det(A) {
+      const n = A.length;
+      if (!n)
+        return constant(1);
+      if (n === 1)
+        return A[0][0];
+      let out = new Map();
+      for (let j = 0; j < n; j++) {
+        if (!A[0][j].size)
+          continue;
+        const minor = A.slice(1).map(row => row.filter((_, c) => c !== j));
+        out = add(out, scale(mul(A[0][j], det(minor)), j % 2 ? -1 : 1));
+      }
+      return out;
+    }
+    return {zeroKey, constant, variable, add, scale, mul, clean, size, evaluate, det};
+  }
+
+  function fail(message) {
+    const error = new Error(message);
+    error.template = message;
+    error.args = [];
+    throw error;
+  }
+
+  // Symbolic results of a normalized model. r is the numeric solution of the same model.
+  function analyze(model, r = M.solve(model)) {
+    Numbers.learn(model);
+    const symbols = model.symbols || {}, values = model.values || {};
+    const all = places(model), byKey = new Map(all.map(p => [p.key, p]));
+    // Compliance variables, one per stiffness symbol.
+    const vars = [], index = new Map(), stiff = new Map();
+    for (const [key, text] of Object.entries(symbols)) {
+      const p = byKey.get(key), t = parseTerm(text);
+      if (!p || !t || p.role !== 'stiff')
+        continue;
+      if (!index.has(t.name)) {
+        index.set(t.name, vars.length);
+        vars.push({name: t.name, unit: p.unit});
+      }
+      stiff.set(key, t);
+    }
+    const P = algebra(vars.length);
+    const compliance = (key, numeric) => {
+      const t = stiff.get(key);
+      if (t)
+        return P.variable(index.get(t.name), 1 / t.coef);
+      return numeric ? P.constant(1 / numeric) : null;
+    };
+    // Load groups: one per symbol and unit, and one, F, for the numeric loads.
+    const groups = new Map();
+    all.forEach((p, at) => {
+      if (p.role !== 'load')
+        return;
+      const t = symbols[p.key] !== undefined ? parseTerm(symbols[p.key]) : null, value = p.obj[p.field];
+      let name, unit, coef;
+      if (t && t.name !== 'F')
+        [name, unit, coef] = [t.name, p.unit, t.coef];
+      else if (t)
+        [name, unit, coef] = ['F', U.F, t.coef];
+      else if (value)
+        [name, unit, coef] = ['F', U.F, value];
+      else
+        return;
+      const key = name + '|' + unit.join();
+      if (!groups.has(key))
+        groups.set(key, {name, unit, items: []});
+      groups.get(key).items.push({at, coef});
+    });
+    const blank = JSON.parse(JSON.stringify(model));
+    delete blank.displacements;
+    places(blank).forEach(p => {
+      if (p.role === 'load' && p.obj[p.field])
+        p.obj[p.field] = 0;
+    });
+    const ids = list => list.map(d => d.id).join();
+    const list = [...groups.values()].map(g => {
+      const m = JSON.parse(JSON.stringify(blank)), slots = places(m);
+      for (const {at, coef} of g.items)
+        slots[at].obj[slots[at].field] = coef;
+      m.release = r.release || '';
+      let solved;
+      try {
+        solved = M.solve(m);
+      } catch (error) {
+        if (/autoequilibrati/.test(error.message))
+          fail('Sul corpo libero ogni simbolo di carico deve essere autoequilibrato per il calcolo simbolico.');
+        throw error;
+      }
+      if (ids(solved.descriptors) !== ids(r.descriptors) || solved.free.join() !== r.free.join())
+        fail('Il calcolo simbolico non riconosce la stessa struttura rilasciata.');
+      return {...g, r: solved};
+    });
+    // Virtual work of two states: bending, axial, springs of members and supports.
+    function bilinear(u, v, where = j => j) {
+      let out = new Map();
+      r.elements.forEach((e, k) => {
+        const a = u.fields[k], b = v.fields[k];
+        out = P.add(out, P.constant(M.integral(a.M, b.M, e.L) / e.ei));
+        if (model.axial)
+          out = P.add(out, P.scale(compliance(memberKey(e.a, e.b, 'ea'), e.ea), M.integral(a.N, b.N, e.L)));
+        for (const [end, field] of [['mi', 'springI'], ['mj', 'springJ']]) {
+          const c = compliance(memberKey(e.a, e.b, field), e[field]);
+          if (c)
+            out = P.add(out, P.scale(c, u.end[k][end] * v.end[k][end]));
+        }
+      });
+      r.descriptors.forEach((d, j) => {
+        if (d.kind !== 'r' || d.artificial)
+          return;
+        const c = compliance(supportKey(d.node, d.s, M.springKeys[d.d]), d.stiffness);
+        if (c)
+          out = P.add(out, P.scale(c, u.vector[where(j)] * v.vector[j]));
+      });
+      return out;
+    }
+    // Work of a state on the imposed strains and settlements of one load group.
+    function imposed(u, g, where = j => j) {
+      let s = 0;
+      g.r.elements.forEach((e, k) => {
+        s += M.integral(u.fields[k].N, [e.eps], e.L) + M.integral(u.fields[k].M, [e.kappa], e.L);
+      });
+      g.r.descriptors.forEach((d, j) => {
+        if (d.kind === 'r' && !d.artificial && d.moved)
+          s -= u.vector[where(j)] * d.moved;
+      });
+      return s;
+    }
+    const n = r.free.length, services = r.service;
+    const F = services.map(u => services.map(v => bilinear(u, v)));
+    const den = P.clean(P.det(F));
+    if (n && !den.size)
+      fail('Compatibilità singolare. Attiva la deformabilità assiale e verifica le rigidezze.');
+    const numerators = list.map(g => {
+      const delta = services.map(u => P.add(bilinear(u, g.r.primary), P.constant(imposed(u, g))));
+      return services.map((_, i) => P.det(F.map((row, a) => row.map((entry, b) => b === i ? P.scale(delta[a], -1) : entry))));
+    });
+    const cvalues = vars.map(v => 1 / valueOf(values, v.name));
+    function build(terms, unit) {
+      // Round-off of the solves, far below the largest coefficient of any term, is dropped.
+      const reference = Math.max(...terms.map(t => P.size(t.num)), 1e-300);
+      const out = {unit, den, terms: terms.map(t => ({group: t.group, num: P.clean(t.num, reference)}))};
+      const d = P.evaluate(den, cvalues);
+      out.value = out.terms.reduce((s, t) => s + valueOf(values, t.group.name) * P.evaluate(t.num, cvalues) / d, 0);
+      out.text = format(out, vars, P);
+      return out;
+    }
+    // A result that is linear in the state: value(state) for the primary state of each group and for the services.
+    function linear(value, unit) {
+      return build(list.map((g, gi) => {
+        let num = P.scale(den, value(g.r.primary));
+        services.forEach((s, i) => {
+          num = P.add(num, P.scale(numerators[gi][i], value(s)));
+        });
+        return {group: g, num};
+      }), unit);
+    }
+    const unitOf = d => units[d.unit] || U.F;
+    const unknowns = r.free.map((j, i) => ({symbol: n > 1 ? 'X' + (i + 1) : 'X', id: r.descriptors[j].id, label: r.descriptors[j].label,
+                                            ...linear(s => s.vector[j], unitOf(r.descriptors[j]))}));
+    const reactions = r.descriptors.flatMap((d, j) => d.kind !== 'r' || d.artificial ? [] :
+        [{id: d.id, label: d.label, node: d.node, ...linear(s => s.vector[j], unitOf(d))}]);
+    const members = r.elements.map((e, k) => {
+      const flip = model.members[k] && model.members[k].fiberSide === 'left' ? -1 : 1;
+      const at = (part, x) => linear(s => (part === 'M' ? flip : 1) * M.evaluate(s.fields[k][part], x), part === 'M' ? U.Fb : U.F);
+      const ends = part => ({[e.a]: at(part, 0), [e.b]: at(part, e.L)});
+      return {name: e.a + e.b, a: e.a, b: e.b, N: ends('N'), T: ends('T'), M: ends('M')};
+    });
+    // Displacement by virtual work: the unit state u of the released structure works on the final state.
+    function displacement(request) {
+      const d = M.displacement(model, request, r), u = d.virtual.primary;
+      const position = new Map(d.virtual.descriptors.map((x, j) => [x.id, j]));
+      const where = j => position.get(r.descriptors[j].id);
+      const unit = d.kind === 'translation' ? U.move : U.turn;
+      return {name: request.name, kind: d.kind, ...build(list.map((g, gi) => {
+        let num = P.mul(P.add(bilinear(u, g.r.primary, where), P.constant(imposed(u, g, where))), den);
+        services.forEach((s, i) => {
+          num = P.add(num, P.mul(bilinear(u, s, where), numerators[gi][i]));
+        });
+        return {group: g, num};
+      }), unit)};
+    }
+    const displacements = (model.displacements || []).map(request => {
+      try {
+        return displacement(request);
+      } catch (error) {
+        return {name: request.name, error: error.message};
+      }
+    });
+    return {
+      variables: vars.map(v => ({name: v.name, compliance: render(1, compliancePowers(vars, vars.map(x => x === v ? 1 : 0)))})),
+      loads: list.map(g => g.name), unknowns, reactions, members, displacements, displacement
+    };
+  }
+
+  // ---- Text of the results ----
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = p => p === 1 ? '' : String(p).split('').map(ch => ch === '-' ? '⁻' : SUP[Number(ch)]).join('');
+  const degree = key => key.split(',').reduce((s, e) => s + Number(e), 0);
+  // Powers of F, b, EJ and of the stiffness symbols of one monomial of compliances.
+  function compliancePowers(vars, exps) {
+    const powers = new Map([['F', 0], ['b', 0], ['EJ', 0]]);
+    vars.forEach((v, i) => {
+      if (!exps[i])
+        return;
+      powers.set('F', powers.get('F') + exps[i] * v.unit[0]);
+      powers.set('b', powers.get('b') + exps[i] * v.unit[1]);
+      powers.set('EJ', powers.get('EJ') + exps[i] * v.unit[2]);
+      powers.set(v.name, (powers.get(v.name) || 0) - exps[i]);
+    });
+    return powers;
+  }
+  // Coefficient split as on paper: numerator and denominator, or a whole term in parentheses.
+  function coefficient(c) {
+    const s = Numbers.fraction(Math.abs(c));
+    let m = s.match(/^(\d+)(?:\/(\d+))?$/);
+    if (m)
+      return {top: m[1] === '1' ? '' : m[1], bottom: m[2] || ''};
+    m = s.match(/^(\d*)√(\d+)(?:\/(\d+))?$/);
+    if (m)
+      return {top: (m[1] || '') + '√' + m[2], bottom: m[3] || '', spaced: true};
+    return {top: '(' + s + ')', bottom: '', spaced: true};
+  }
+  // One monomial: |c| times the powers, as 13/16 Fb, qb⁴/(3EJ), √2 qb³/(2K). The sign is left out.
+  function render(c, powers, first = []) {
+    const {top, bottom, spaced} = coefficient(c);
+    const order = [...first, 'F', 'b', 'EJ', ...[...powers.keys()].filter(k => !['F', 'b', 'EJ', ...first].includes(k))];
+    const up = [], down = [];
+    for (const name of order) {
+      const p = powers.get(name) || 0;
+      if (p > 0)
+        up.push(name + sup(p));
+      else if (p < 0)
+        down.push(name + sup(-p));
+    }
+    const letters = up.join(''), head = top + (spaced && letters ? ' ' : '') + letters;
+    if (!down.length)
+      return bottom ? (top || '1') + '/' + bottom + (letters ? ' ' + letters : '') : head || '1';
+    const under = [bottom, ...down].filter(Boolean);
+    return (head || '1') + '/' + (under.length > 1 ? '(' + under.join('') + ')' : under[0]);
+  }
+  // A polynomial of compliances, multiplied by the powers of one load symbol and of the result unit.
+  function series(poly, vars, base, first) {
+    const items = [...poly].filter(([, v]) => v).sort((a, b) => degree(a[0]) - degree(b[0]));
+    if (!items.length)
+      return '0';
+    return items.map(([key, v], i) => {
+      const powers = compliancePowers(vars, key.split(',').map(Number));
+      for (const [name, p] of base)
+        powers.set(name, (powers.get(name) || 0) + p);
+      return (v < 0 ? (i ? ' − ' : '−') : (i ? ' + ' : '')) + render(v, powers, first);
+    }).join('');
+  }
+  // Integer coefficients with no common factor when they are rational, otherwise a constant term of 1.
+  function tidy(num, den) {
+    const sorted = [...den].sort((a, b) => degree(a[0]) - degree(b[0]));
+    const fractions = sorted.map(([, v]) => Numbers.fraction(v).match(/^(-?\d+)(?:\/(\d+))?$/));
+    let s;
+    if (fractions.every(Boolean)) {
+      const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+      const lcm = fractions.reduce((l, m) => {
+        const q = Number(m[2] || 1);
+        return l * q / gcd(l, q);
+      }, 1);
+      const g = fractions.reduce((acc, m) => gcd(acc, Math.round(Math.abs(Number(m[1])) * lcm / Number(m[2] || 1))), 0) || 1;
+      s = lcm / g;
+    } else
+      s = 1 / Math.abs(sorted[0][1]);
+    if (sorted[0][1] * s < 0)
+      s = -s;
+    const scale = a => new Map([...a].map(([k, v]) => [k, v * s]));
+    return [scale(num), scale(den)];
+  }
+  function format(expression, vars, P) {
+    const {den, terms, unit} = expression;
+    const parts = [];
+    for (const {group, num} of terms) {
+      if (!num.size)
+        continue;
+      // Powers of the symbol and of F, b, EJ that turn the unit of the load into the unit of the result.
+      const base = new Map([['F', unit[0] - group.unit[0]], ['b', unit[1] - group.unit[1]], ['EJ', unit[2] - group.unit[2]]]);
+      const first = group.name === 'F' ? [] : [group.name];
+      if (group.name === 'F')
+        base.set('F', unit[0]);
+      else
+        base.set(group.name, 1);
+      // A denominator that cancels: a constant, or the numerator proportional to it.
+      let ratio = null;
+      const dkeys = [...den.keys()];
+      if (dkeys.length === 1 && dkeys[0] === P.zeroKey)
+        ratio = P.scale(num, 1 / den.get(P.zeroKey));
+      else {
+        const [key] = dkeys.sort((a, b) => Math.abs(den.get(b)) - Math.abs(den.get(a)));
+        const lambda = (num.get(key) || 0) / den.get(key);
+        const rest = P.clean(P.add(num, P.scale(den, -lambda)), P.size(num) || 1);
+        if (!rest.size && lambda)
+          ratio = P.constant(lambda);
+      }
+      if (ratio) {
+        parts.push(series(P.clean(ratio), vars, base, first));
+        continue;
+      }
+      const [top, bottom] = tidy(num, den);
+      const negative = [...top.values()].every(v => v < 0), plus = negative ? P.scale(top, -1) : top;
+      const lower = series(bottom, vars, new Map(), []);
+      // One term above the line joins the symbol: (3θEJ/(2b))/(11 + 12EJ/(bK)); more terms stay apart.
+      parts.push((negative ? '−' : '') + (top.size === 1 ? '(' + series(plus, vars, base, first) + ')' :
+          render(1, base, first) + ' · (' + series(plus, vars, new Map(), []) + ')') + '/(' + lower + ')');
+    }
+    if (!parts.length)
+      return '0';
+    return parts.map((p, i) => i === 0 ? p : p.startsWith('−') ? ' − ' + p.slice(1) : ' + ' + p).join('');
+  }
+
+  return {parseTerm, extract, refresh, names, assign, clear, prune, dropSupport, analyze, places, symbolFields,
+          keys: {node: nodeKey, support: supportKey, member: memberKey}};
+})();
+if (typeof module !== 'undefined')
+  module.exports = Symbolic;
+
+</script><script>
 const Draft = (() => {
   const ink = '#294448', green = '#007a68', rust = '#b85b2a', faint = '#8caaa0';
   const esc = text => String(text).replace(
@@ -2255,6 +2842,11 @@ const Draft = (() => {
     // The unit loads of a virtual system are pure numbers.
     const caption = (value, symbol) => options.virtual ? fmt(Math.abs(value)) :
         (Math.abs(value) === 1 ? '' : fmt(Math.abs(value))) + symbol;
+    // A field written as a symbol (model.symbols) is captioned with it; the arrow already shows the sign.
+    const symbolic = (key, value, symbol) => {
+      const text = !options.virtual && model.symbols && model.symbols[key];
+      return text ? String(text).replace(/^\s*[-+−]\s*/, '') : caption(value, symbol);
+    };
     // A node is drawn as one hinge when at most one of its member ends transmits a couple.
     const centralHinges = new Set(model.nodes.filter(n => {
       if(n.m || Mechanics.supportsOf(n).some(item => Mechanics.supportAxes[item.type].includes(2))) return false;
@@ -2351,13 +2943,15 @@ const Draft = (() => {
         members += line(x, y, u, v, '#a4d8c8', 8);
       members += line(x, y, u, v, editable ? ink : '#191c19', editable ? (e.type==='bar'?2:3.3) : 1.8);
       if (showLoads && realLoads)
-        symbols += distributed(x, y, u, v, e.qx, e.qy, caption(Math.hypot(e.qx,e.qy),'q'));
+        symbols += distributed(x, y, u, v, e.qx, e.qy, e.qx && e.qy ? caption(Math.hypot(e.qx,e.qy),'q') :
+            symbolic(e.a + '/' + e.b + (e.qx ? '.qx' : '.qy'), Math.hypot(e.qx,e.qy), 'q'));
       if (showLoads && realLoads) [[x, y, 1, 'I'], [u, v, -1, 'J']].forEach(([px, py, sign, end]) => {
         // Loads on the member side of a connection are drawn a little inside the member.
         const ax = px + c * 19 * sign, ay = py + s * 19 * sign;
         const fx = e['fx' + end] || 0, fy = e['fy' + end] || 0, m = e['m' + end] || 0;
-        symbols += pointLoad(ax, ay, fx, 0, caption(fx, 'F')) + pointLoad(ax, ay, 0, fy, caption(fy, 'F'));
-        if (m) symbols += couple(ax, ay, m, caption(m, 'W'));
+        const key = field => e.a + '/' + e.b + '.' + field + end;
+        symbols += pointLoad(ax, ay, fx, 0, symbolic(key('fx'), fx, 'F')) + pointLoad(ax, ay, 0, fy, symbolic(key('fy'), fy, 'F'));
+        if (m) symbols += couple(ax, ay, m, symbolic(key('m'), m, 'W'));
       });
       if (showLoads && realLoads && (e.eps || e.kappa)) {
         // Thermal marks of the exam sheets, at mid-length: a small square for the elongation ε
@@ -2426,21 +3020,22 @@ const Draft = (() => {
         symbols += support(x, y, axes, ox, oy, centralHinges.has(n.id), springs);
         // Imposed settlement: a short arrow beyond the support, captioned in multiples of δ = Fb³/EJ.
         const normal = item.type === 'roller' ? Mechanics.restraints({nodes: [{id: n.id, supports: [item]}]})[0].dir : [0, 0];
-        [[item.ux, 1, 0], [item.uy, 0, -1], [item.un, normal[0], -normal[1]]].forEach(([moved, ax, ay]) => {
+        const key = field => n.id + '.supports[' + si + '].' + field;
+        [[item.ux, 1, 0, 'ux'], [item.uy, 0, -1, 'uy'], [item.un, normal[0], -normal[1], 'un']].forEach(([moved, ax, ay, field]) => {
           if (!moved) return;
           const sign = Math.sign(moved), cx = x + ox * 44 + Math.abs(ay) * 12 * (ox ? 0 : 1), cy = y + oy * 44;
           symbols += line(cx - ay * 9, cy + ax * 9, cx + ay * 9, cy - ax * 9, green, 1) +
               arrow(cx - ax * sign * 9, cy - ay * sign * 9, cx + ax * sign * 9, cy + ay * sign * 9, green, 1.4) +
-              label(cx + ox * 16 + (ox ? 0 : 14), cy + oy * 10 + 4, caption(moved, 'δ'), green, 11);
+              label(cx + ox * 16 + (ox ? 0 : 14), cy + oy * 10 + 4, symbolic(key(field), moved, 'δ'), green, 11);
         });
         if (item.ur)
-          symbols += label(x + ox * 44, y + oy * 44 + 4, caption(item.ur, 'φ'), green, 11);
+          symbols += label(x + ox * 44, y + oy * 44 + 4, symbolic(key('ur'), item.ur, 'φ'), green, 11);
       });
       if (showLoads && realLoads) {
-        symbols += pointLoad(x, y, n.fx, 0, caption(n.fx, 'F'), (x-w/2)*n.fx>0) +
-            pointLoad(x, y, 0, n.fy, caption(n.fy, 'F'));
+        symbols += pointLoad(x, y, n.fx, 0, symbolic(n.id + '.fx', n.fx, 'F'), (x-w/2)*n.fx>0) +
+            pointLoad(x, y, 0, n.fy, symbolic(n.id + '.fy', n.fy, 'F'));
         if (n.m)
-          symbols += couple(x, y, n.m, caption(n.m,'W'));
+          symbols += couple(x, y, n.m, symbolic(n.id + '.m', n.m,'W'));
       }
       for (const d of shown) {
         if (d.kind !== 'r' || d.k !== i) continue;
@@ -2952,7 +3547,7 @@ const Report = (() => {
     return Mechanics.displacementTargets(model).map(t => [t.key, t.symbol, texts[t.kind](t), t.loads]);
   }
   // Virtual work sheet of one displacement: virtual system, table of the contributions and integrals.
-  function displacementSheet(model, r, ui, fmt, plot) {
+  function displacementSheet(model, r, ui, fmt, plot, exact = null) {
     const list = targets(model), chosen = list.find(t => t[0] === ui.target);
     const picker = `<select id="plv-target" aria-label="${tr('Spostamento da calcolare')}"><option value="">${tr('Scegli lo spostamento da calcolare')}</option>${
         list.map(([key, symbol, text]) => `<option value="${esc(key)}" ${chosen && chosen[0] === key ? 'selected' : ''}>${
@@ -2967,6 +3562,13 @@ const Report = (() => {
       return html + '<div class="note error-box">' + esc(tr(err.template || err.message, ...(err.args || []))) + '</div>';
     }
     const oi = d.kind === 'translation' ? 1 : 0, symbol = chosen[1];
+    let exactText = '';
+    if (exact)
+      try {
+        exactText = formula(symbol + ' = ' + exact.displacement({name: symbol, loads: chosen[3]}).text);
+      } catch (err) {
+        exactText = '';
+      }
     const known = value => Math.abs(value) < 1e-12 ? '0' : fmt(value) + unitOf(1, 2 + oi);
     const mv = 'M′', curved = r.elements.some(e => e.kappa);
     const load = d.kind === 'translation' ? tr('una forza unitaria') : tr('una coppia unitaria');
@@ -3007,14 +3609,27 @@ const Report = (() => {
           limits(e.L) + ' ' + stiff + ' = ' + fmt(value) + unitOf(1, 2 + oi) + ' <span class="subtext">' + esc(e.a + e.b) + '</span>'];
     });
     return html + `<div class="result-card"><div class="cap">${name(symbol)} · ${esc(chosen[2])}</div><div class="big">${fmt(d.value)} <small>${
-        unitOf(1, 2 + oi)}</small></div></div>
+        unitOf(1, 2 + oi)}</small></div>${exactText}</div>
       <div class="scroll"><table class="quadro"><thead><tr>${heads.map(t => '<th>' + t + '</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
       ${lines.length ? '<details open><summary>' + tr('Sviluppi di calcolo') + '</summary><div class="formula developments">' + lines.join('<br>') + '</div></details>' : ''}
       <p class="help">${tr('Positivo verso destra, verso l’alto o in senso antiorario. M e M′ seguono la convenzione del quadro: fibre tese a destra percorrendo l’asta dalla prima lettera.')}</p>`;
   }
 
+  // Symbolic results of a model whose fields hold symbols, or null. An error is kept to be shown.
+  function symbolic(model, r) {
+    if (!model.symbols || typeof Symbolic === 'undefined')
+      return null;
+    try {
+      return Symbolic.analyze(model, r);
+    } catch (err) {
+      return {error: err};
+    }
+  }
+  const formula = text => '<div class="symbolic">' + name(text) + '</div>';
   function render(host, model, r, ui, onChange) {
     const fmt = ui.decimals ? NumericDisplay.decimal : NumericDisplay.fraction;
+    const sym = symbolic(model, r), exact = sym && !sym.error ? sym : null;
+    const symbolNote = sym && sym.error ? '<div class="note error-box">' + esc(tr('Calcolo simbolico non disponibile: {0}', tr(sym.error.template || sym.error.message))) + '</div>' : '';
     const section = CrossSection.evaluate(model, r);
     const available = tabs.filter(([key]) => key !== 'section' || section);
     if (!available.some(([key]) => key === ui.tab)) ui.tab = 'diagrams';
@@ -3022,8 +3637,8 @@ const Report = (() => {
     const xi = i => 'X' + String(i + 1);
     const card = unknowns.length ? unknowns.map((d,i)=>
       `<div class="result-card"><div class="cap">${tr('Incognita iperstatica')} ${unknowns.length > 1 ? xi(i) : 'X'} = ${name(d.label)}</div>
-        <div class="big">${fmt(r.X[i])} <small>${d.unit}</small></div></div>`
-    ).join('') : '<div class="result-card"><div class="cap">' + tr('Struttura isostatica') + '</div><strong>' + tr('Soluzione dall’equilibrio') + '</strong></div>';
+        <div class="big">${fmt(r.X[i])} <small>${d.unit}</small></div>${exact ? formula(exact.unknowns[i].text) : ''}</div>`
+    ).join('') + symbolNote : '<div class="result-card"><div class="cap">' + tr('Struttura isostatica') + '</div><strong>' + tr('Soluzione dall’equilibrio') + '</strong></div>' + symbolNote;
     const stageNames = [
       ['final', tr('Struttura finale')], ['primary', tr('Struttura principale')],
       ...unknowns.map((d, i) => [String(i), tr('Servizio') + ' ' + (unknowns.length > 1 ? (i + 1) + ' · ' : '· ') + d.label.replace('_', ' ') + ' = 1'])
@@ -3076,9 +3691,14 @@ const Report = (() => {
         <details ${comp==='all'?'':'open'}><summary>${tr('Equazioni e valori di tutte le aste')} · ${esc(stageNames.find(([v]) => v === ui.stage)[1])}</summary>${table(heads,sections)}
         <p class="subtext">${tr('Ascissa s in unità di b dal primo al secondo nodo dell’asta. I segni di M(s) seguono il tratteggio scelto per ciascuna asta.')}</p></details>`;
     } else if (ui.tab === 'reactions') {
+      const final = exact && ui.stage === 'final';
       const reactions = r.descriptors.flatMap(
           (d, i) => d.kind === 'r' && !d.artificial && (ui.stage === 'final' || !r.free.includes(i)) ?
-              [[d.label, fmt(state.vector[i]) + ' ' + d.unit]] : []);
+              [[d.label, fmt(state.vector[i]) + ' ' + d.unit, ...(final ? [exact.reactions.find(x => x.id === d.id).text] : [])]] : []);
+      // Internal forces at the member ends, in symbols.
+      const symbolicEnds = final ? `<details open><summary>${tr('Azioni interne in forma simbolica')}</summary>${
+        table([tr('Asta'), tr('Estremo'), 'N', 'T', 'M'], exact.members.flatMap(m => [m.a, m.b].map(at => [m.name, at, m.N[at].text, m.T[at].text, m.M[at].text])))}
+        <p class="subtext">${tr('N positivo di trazione, T e M con la convenzione del diagramma: M positivo tende il lato tratteggiato.')}</p></details>` : '';
       const value = (v, unit) => Math.abs(v) < 1e-12 ? '0' : fmt(v) + ' ' + unit;
       const ends = endActions(r, state).flat().map(a => [
         a.from + a.to, a.from, value(a.h, 'F'), value(a.v, 'F'), value(a.w, 'Fb')
@@ -3087,8 +3707,8 @@ const Report = (() => {
         <div class="result-grid reactions">${plot('reactions-plot', {state, exploded: true}, '', true)}<div class="diagram-notes">${card}
         <p class="subtext">${name(stageInfo)}</p>
         <p class="help">${tr('Ogni asta è isolata dai nodi. Le frecce mostrano le forze e le coppie che i nodi le trasmettono, con il loro verso effettivo e il valore in multipli di F e di Fb.')}</p>
-        <h4>${tr('Reazioni vincolari')}</h4>${reactions.length ? table([tr('Componente'), tr('Valore')], reactions) : '<p class="subtext">' + tr('Corpo libero in equilibrio.') + '</p>'}
-        </div></div>
+        <h4>${tr('Reazioni vincolari')}</h4>${reactions.length ? table([tr('Componente'), tr('Valore'), ...(final ? [tr('Forma simbolica')] : [])], reactions) : '<p class="subtext">' + tr('Corpo libero in equilibrio.') + '</p>'}
+        </div></div>${symbolicEnds}
         <details><summary>${tr('Azioni dei nodi sulle aste')}</summary>${
           table([tr('Asta'), tr('Estremo'), 'H → [F]', 'V ↑ [F]', 'W ↺ [Fb]'], ends)}
         <p class="subtext">${name(tr('H_AB, V_AB e W_AB agiscono sull’asta AB nell’estremo A, positive verso destra, verso l’alto e in senso antiorario.'))}</p></details>`;
@@ -3120,7 +3740,7 @@ const Report = (() => {
     } else if (!unknowns.length) {
       body =
           '<h3>' + tr('Struttura isostatica') + '</h3><p>' + tr('Le equazioni di equilibrio determinano tutte le reazioni e le azioni interne. La struttura principale coincide con quella finale.') + '</p>' +
-          displacementSheet(model, r, ui, fmt, plot);
+          displacementSheet(model, r, ui, fmt, plot, exact);
     } else {
       const many = unknowns.length > 1, X = i => many ? xi(i) : 'X';
       const choices = unknowns.map((d, i) => `<li><strong>${name(X(i) + ' = ' + d.label)}</strong> · ${esc(release(d, model))}</li>`).join('');
@@ -3139,7 +3759,7 @@ const Report = (() => {
           r.flexibility.map((row, i) => fmt(r.delta[i]) + row.map((v, j) => (v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v)) + ' ' + X(j)).join('') + ' = 0').join('<br>')}<br>${
           r.X.map((x, j) => name(X(j) + ' = ' + unknowns[j].label) + ' = ' + fmt(x) + ' ' + unknowns[j].unit).join(' · ')}</div>
         <p>${name(tr('Per ciascuna azione S ∈ {N, T, M} il diagramma finale si ottiene da S = S_o + Σ X S_x.'))}</p>
-        ${displacementSheet(model, r, ui, fmt, plot)}`;
+        ${displacementSheet(model, r, ui, fmt, plot, exact)}`;
     }
     host.innerHTML = nav + '<div class="report-body">' + body + '</div>';
     host.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => onChange({tab: b.dataset.tab}));
@@ -3267,6 +3887,7 @@ const TrussAPI = (() => {
   const Numbers = typeof NumericDisplay !== 'undefined' ? NumericDisplay : need('NumericDisplay', './numbers');
   const Section = typeof CrossSection !== 'undefined' ? CrossSection : need('CrossSection', './section');
   const Words = typeof I18n !== 'undefined' ? I18n : need('I18n', './i18n');
+  const Symbols = typeof Symbolic !== 'undefined' ? Symbolic : need('Symbolic', './symbolic');
   /* eslint-enable no-undef */
   const VERSION = 3;
 
@@ -3292,7 +3913,9 @@ const TrussAPI = (() => {
       ref: ['object', undefined, '{b: mm, F: N} valori di riferimento per la sezione'],
       section: ['object', undefined, '{from, to, at, cut, profile: [[y, larghezza], ...]} verifica della sezione in mm'],
       note: ['string', undefined, 'nota mostrata nell’editor'],
-      displacements: ['list', [], 'spostamenti da calcolare con il PLV: ["v_C", "φ_B", "φ_AB", "Δφ_AB"] o [{name, loads: [...]}]']
+      displacements: ['list', [], 'spostamenti da calcolare con il PLV: ["v_C", "φ_B", "φ_AB", "Δφ_AB"] o [{name, loads: [...]}]'],
+      symbols: ['object', undefined, 'simboli dei campi, scritti dall’editor: {"A/B.qy": "-q", "C.supports[0].kr": "K"}. Si possono scrivere anche nei campi: "qy": "-q"'],
+      values: ['object', undefined, 'valori numerici dei simboli per diagrammi e numeri: {"q": 1, "K": 3}. Predefinito 1']
     },
     displacement: {
       name: ['string', undefined, 'nome dello spostamento nei risultati'],
@@ -3428,6 +4051,12 @@ const TrussAPI = (() => {
       if (![1, 2, 3].includes(version))
         error('version', 'Unknown file version ' + JSON.stringify(version) + '. Supported: 1, 2, 3.');
       source = source.model;
+    }
+    // Symbols in the fields ("qy": "-q", "kr": "K") move to model.symbols; each field gets its numeric value.
+    if (Symbols) {
+      const extracted = Symbols.extract(source);
+      errors.push(...extracted.errors);
+      source = extracted.model;
     }
     // Copies the known fields of one object, with type checks and defaults, and reports the others.
     function read(object, table, path, extra = []) {
@@ -3771,6 +4400,22 @@ const TrussAPI = (() => {
         return {name: request.name, error: solverError(err)};
       }
     });
+    // Symbolic results when the model has symbols: one text per value, as on the solved exercises.
+    if (model.symbols && Symbols) {
+      try {
+        const s = Symbols.analyze(model, r), item = x => ({text: x.text, value: clean(x.value)});
+        result.symbolic = {
+          symbols: Symbols.names(model), compliances: s.variables,
+          unknowns: s.unknowns.map(u => ({symbol: u.symbol, label: u.label, ...item(u)})),
+          reactions: s.reactions.map(x => ({label: x.label, node: x.node, ...item(x)})),
+          members: s.members.map(m => ({name: m.name, ...Object.fromEntries(['N', 'T', 'M'].map(part =>
+              [part, Object.fromEntries(Object.entries(m[part]).map(([at, x]) => [at, item(x)]))]))})),
+          displacements: s.displacements.map(d => d.error ? {name: d.name, error: d.error} : {name: d.name, kind: d.kind, ...item(d)})
+        };
+      } catch (err) {
+        result.symbolic = {error: solverError(err)};
+      }
+    }
     if (model.section && Section) {
       const s = Section.evaluate(model, r);
       if (s)
@@ -3925,8 +4570,21 @@ if (typeof module !== 'undefined')
                 esc(t)}</option>`)
         .join('');
   }
+  // Key of model.symbols for a field of the selected node or member, or '' where symbols are not allowed.
+  function symbolKey(key) {
+    const o = obj();
+    if (!Symbolic.symbolFields.has(key)) return '';
+    return selection[0] === 'n' ? Symbolic.keys.node(o.id, key) : selection[0] === 'e' ? Symbolic.keys.member(o.a, o.b, key) : '';
+  }
+  // A symbol typed in a field: q, -2q, q/2 for loads, K or 4K for stiffnesses, which must be positive.
+  function symbolTerm(key, text) {
+    const t = Symbolic.parseTerm(text);
+    const stiffness = ['springI', 'springJ', 'ea', ...Mechanics.springKeys].includes(key);
+    return t && !(stiffness && (t.coef < 0 || t.name === 'F')) ? t : null;
+  }
   function field(key, title, value) {
-    const shown = ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value);
+    const symbol = model.symbols && model.symbols[symbolKey(key)];
+    const shown = symbol || (ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value));
     return `<label>${title}<input type="text" data-numeric data-prop="${key}" value="${esc(shown)}" required></label>`;
   }
   function check(key, title, value) {
@@ -3955,7 +4613,8 @@ if (typeof module !== 'undefined')
   const springTitles = ['k orizzontale [EJ/b³]', 'k verticale [EJ/b³]', 'k rotazionale [EJ/b]', 'k normale al piano [EJ/b³]'];
   const moveTitles = ['u orizzontale [Fb³/EJ]', 'v verticale [Fb³/EJ]', 'φ rotazione ↺ [Fb²/EJ]', 'w normale al piano [Fb³/EJ]'];
   function supportField(s, key, title, value) {
-    const shown = ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value);
+    const symbol = Symbolic.symbolFields.has(key) && model.symbols && model.symbols[Symbolic.keys.support(obj().id, s, key)];
+    const shown = symbol || (ui.decimals ? NumericDisplay.plain(value) : NumericDisplay.inputFraction(value));
     return `<label>${title}<input type="text" data-numeric data-support="${s}" data-support-prop="${key}" value="${esc(shown)}" required></label>`;
   }
   function supportsEditor(n) {
@@ -3979,6 +4638,29 @@ if (typeof module !== 'undefined')
   }
   // Text of the model for the JSON box: the same document that Save writes.
   const modelText = () => JSON.stringify({...model, grid: step}, null, 1);
+  // Symbols written in the fields, with the numeric value used for diagrams and numbers.
+  function symbolDetails() {
+    const list = Symbolic.names(model), plain = ui.decimals ? NumericDisplay.plain : NumericDisplay.inputFraction;
+    return `<details class="model-opts"${list.length ? ' open' : ''}><summary>${tr('Simboli')}</summary><p class="help">${
+      tr('Nei campi di carichi, cedimenti, deformazioni impresse e molle puoi scrivere un simbolo, come q, -2q, W/2 o K: i risultati compaiono anche in forma simbolica, come sulle soluzioni. Qui scegli il valore numerico di ogni simbolo per i diagrammi.')}</p>${
+      list.length ? '<div class="props">' + list.map(s => `<label>${esc(s.name)} ${s.role === 'stiff' ? tr('(rigidezza)') : ''}<input data-symbol-value="${
+        esc(s.name)}" data-symbol-role="${s.role}" value="${esc(plain(s.value))}"></label>`).join('') + '</div>' : ''}</details>`;
+  }
+  function symbolHandlers() {
+    document.querySelectorAll('[data-symbol-value]').forEach(input => input.onchange = () => {
+      const value = NumericDisplay.parse(input.value), name = input.dataset.symbolValue;
+      if (!Number.isFinite(value) || value === 0 || (input.dataset.symbolRole === 'stiff' && value < 0)) {
+        input.setCustomValidity(tr('Inserisci un valore diverso da zero, positivo per una rigidezza.'));
+        input.reportValidity();
+        input.oninput = () => input.setCustomValidity('');
+        return;
+      }
+      change(() => {
+        model.values = {...(model.values || {}), [name]: value};
+        Symbolic.refresh(model);
+      });
+    });
+  }
   // Section check of the exam sheets: reference values, beam, node, width profile and point *.
   function sectionDetails() {
     const s = model.section, ref = model.ref || {b: 1000, F: 1000};
@@ -4061,19 +4743,26 @@ if (typeof module !== 'undefined')
         return;
       }
       const value = NumericDisplay.parse(input.value);
+      const skey = Symbolic.symbolFields.has(key) ? Symbolic.keys.support(n.id, s, key) : '';
+      if (!Number.isFinite(value) && skey && symbolTerm(key, input.value)) {
+        change(() => Symbolic.assign(model, skey, list()[s], key, input.value));
+        return;
+      }
       if (!Number.isFinite(value) || (Mechanics.springKeys.includes(key) && value < 0)) {
-        input.setCustomValidity(tr('Inserisci un decimale o una frazione valida. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
+        input.setCustomValidity(tr('Inserisci un numero, una frazione o un simbolo come q, -2q o K. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
         input.reportValidity();
         input.oninput = () => input.setCustomValidity('');
         return;
       }
       change(() => {
         const item = list()[s];
+        if (skey) Symbolic.clear(model, skey);
         if (value || key === 'dx' || key === 'dy') item[key] = value;
         else delete item[key];
       });
     });
     document.querySelectorAll('[data-support-remove]').forEach(button => button.onclick = () => change(() => {
+      Symbolic.dropSupport(model, n.id, +button.dataset.supportRemove);
       list().splice(+button.dataset.supportRemove, 1);
       keepRelease();
     }));
@@ -4149,7 +4838,7 @@ if (typeof module !== 'undefined')
           `<div class="setting"><span>${tr('Schema')}</span><strong>${tr('Telaio piano')}</strong></div><div class="setting"><span>${tr('Vincoli esterni')}</span><strong>${
               restraint}</strong></div><div class="setting"><span>${tr('Unità')}</span><strong>F · b · EJ</strong></div><span class="cap">${tr('Metodo delle forze')}</span>` +
           select('release', tr('Incognita da rilasciare'), releaseList(), model.release) +
-          check('axial', tr('Includi la deformabilità assiale'), model.axial) + sectionDetails() +
+          check('axial', tr('Includi la deformabilità assiale'), model.axial) + symbolDetails() + sectionDetails() +
           `<details class="model-opts"><summary>${tr('Impostazioni del disegno')}</summary><div class="props"><label class="span2">${tr('Nome del modello')}<input id="rename" maxlength="70" value="${
               esc(tr(model.title))}"></label><label>${tr('Passo griglia [b]')}<select id="grid">${
               options([.1, .25, .5, 1, 2].map(n => [n, fmt(n)]), step)}</select></label></div></details>` +
@@ -4169,11 +4858,23 @@ if (typeof module !== 'undefined')
     document.querySelectorAll('[data-prop]').forEach(input => input.onchange = () => {
       const key = input.dataset.prop, numeric = input.hasAttribute('data-numeric');
       const value = numeric ? NumericDisplay.parse(input.value) : input.type === 'checkbox' ? input.checked : input.value;
+      const skey = numeric ? symbolKey(key) : '';
+      if (numeric && !Number.isFinite(value) && skey && symbolTerm(key, input.value)) {
+        change(() => Symbolic.assign(model, skey, o, key, input.value));
+        return;
+      }
       if (numeric && (!Number.isFinite(value) || (['ei', 'ea'].includes(key) && value <= 0) ||
           (['springI', 'springJ', 'kx', 'ky', 'kr'].includes(key) && value < 0))) {
-        input.setCustomValidity(tr('Inserisci un decimale o una frazione valida. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
+        input.setCustomValidity(tr('Inserisci un numero, una frazione o un simbolo come q, -2q o K. EA ed EJ devono essere positivi e le molle hanno rigidezza positiva o nulla.'));
         input.reportValidity();
         input.oninput = () => input.setCustomValidity('');
+        return;
+      }
+      if (skey && model.symbols && model.symbols[skey]) {
+        change(() => {
+          Symbolic.clear(model, skey);
+          o[key] = value;
+        });
         return;
       }
       if (value === o[key]) return;
@@ -4211,6 +4912,7 @@ if (typeof module !== 'undefined')
       }, key === 'x' || key === 'y');
     });
     sectionHandlers();
+    symbolHandlers();
     if (isNode) supportHandlers(o);
     if ($('#apply-json'))
       $('#apply-json').onclick = () => {
@@ -4332,6 +5034,8 @@ if (typeof module !== 'undefined')
           '</div>';
   }
   function render() {
+    // Symbols of fields that are gone or hold 0, after a removed member or a hinge, are dropped.
+    Symbolic.prune(model);
     // Irrational member lengths, such as √5 b, tell which roots may appear in the results.
     NumericDisplay.learn(model);
     $('#model-name').textContent = tr(model.title);

@@ -256,7 +256,7 @@ const Report = (() => {
     return Mechanics.displacementTargets(model).map(t => [t.key, t.symbol, texts[t.kind](t), t.loads]);
   }
   // Virtual work sheet of one displacement: virtual system, table of the contributions and integrals.
-  function displacementSheet(model, r, ui, fmt, plot) {
+  function displacementSheet(model, r, ui, fmt, plot, exact = null) {
     const list = targets(model), chosen = list.find(t => t[0] === ui.target);
     const picker = `<select id="plv-target" aria-label="${tr('Spostamento da calcolare')}"><option value="">${tr('Scegli lo spostamento da calcolare')}</option>${
         list.map(([key, symbol, text]) => `<option value="${esc(key)}" ${chosen && chosen[0] === key ? 'selected' : ''}>${
@@ -271,6 +271,13 @@ const Report = (() => {
       return html + '<div class="note error-box">' + esc(tr(err.template || err.message, ...(err.args || []))) + '</div>';
     }
     const oi = d.kind === 'translation' ? 1 : 0, symbol = chosen[1];
+    let exactText = '';
+    if (exact)
+      try {
+        exactText = formula(symbol + ' = ' + exact.displacement({name: symbol, loads: chosen[3]}).text);
+      } catch (err) {
+        exactText = '';
+      }
     const known = value => Math.abs(value) < 1e-12 ? '0' : fmt(value) + unitOf(1, 2 + oi);
     const mv = 'M′', curved = r.elements.some(e => e.kappa);
     const load = d.kind === 'translation' ? tr('una forza unitaria') : tr('una coppia unitaria');
@@ -311,14 +318,27 @@ const Report = (() => {
           limits(e.L) + ' ' + stiff + ' = ' + fmt(value) + unitOf(1, 2 + oi) + ' <span class="subtext">' + esc(e.a + e.b) + '</span>'];
     });
     return html + `<div class="result-card"><div class="cap">${name(symbol)} · ${esc(chosen[2])}</div><div class="big">${fmt(d.value)} <small>${
-        unitOf(1, 2 + oi)}</small></div></div>
+        unitOf(1, 2 + oi)}</small></div>${exactText}</div>
       <div class="scroll"><table class="quadro"><thead><tr>${heads.map(t => '<th>' + t + '</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
       ${lines.length ? '<details open><summary>' + tr('Sviluppi di calcolo') + '</summary><div class="formula developments">' + lines.join('<br>') + '</div></details>' : ''}
       <p class="help">${tr('Positivo verso destra, verso l’alto o in senso antiorario. M e M′ seguono la convenzione del quadro: fibre tese a destra percorrendo l’asta dalla prima lettera.')}</p>`;
   }
 
+  // Symbolic results of a model whose fields hold symbols, or null. An error is kept to be shown.
+  function symbolic(model, r) {
+    if (!model.symbols || typeof Symbolic === 'undefined')
+      return null;
+    try {
+      return Symbolic.analyze(model, r);
+    } catch (err) {
+      return {error: err};
+    }
+  }
+  const formula = text => '<div class="symbolic">' + name(text) + '</div>';
   function render(host, model, r, ui, onChange) {
     const fmt = ui.decimals ? NumericDisplay.decimal : NumericDisplay.fraction;
+    const sym = symbolic(model, r), exact = sym && !sym.error ? sym : null;
+    const symbolNote = sym && sym.error ? '<div class="note error-box">' + esc(tr('Calcolo simbolico non disponibile: {0}', tr(sym.error.template || sym.error.message))) + '</div>' : '';
     const section = CrossSection.evaluate(model, r);
     const available = tabs.filter(([key]) => key !== 'section' || section);
     if (!available.some(([key]) => key === ui.tab)) ui.tab = 'diagrams';
@@ -326,8 +346,8 @@ const Report = (() => {
     const xi = i => 'X' + String(i + 1);
     const card = unknowns.length ? unknowns.map((d,i)=>
       `<div class="result-card"><div class="cap">${tr('Incognita iperstatica')} ${unknowns.length > 1 ? xi(i) : 'X'} = ${name(d.label)}</div>
-        <div class="big">${fmt(r.X[i])} <small>${d.unit}</small></div></div>`
-    ).join('') : '<div class="result-card"><div class="cap">' + tr('Struttura isostatica') + '</div><strong>' + tr('Soluzione dall’equilibrio') + '</strong></div>';
+        <div class="big">${fmt(r.X[i])} <small>${d.unit}</small></div>${exact ? formula(exact.unknowns[i].text) : ''}</div>`
+    ).join('') + symbolNote : '<div class="result-card"><div class="cap">' + tr('Struttura isostatica') + '</div><strong>' + tr('Soluzione dall’equilibrio') + '</strong></div>' + symbolNote;
     const stageNames = [
       ['final', tr('Struttura finale')], ['primary', tr('Struttura principale')],
       ...unknowns.map((d, i) => [String(i), tr('Servizio') + ' ' + (unknowns.length > 1 ? (i + 1) + ' · ' : '· ') + d.label.replace('_', ' ') + ' = 1'])
@@ -380,9 +400,14 @@ const Report = (() => {
         <details ${comp==='all'?'':'open'}><summary>${tr('Equazioni e valori di tutte le aste')} · ${esc(stageNames.find(([v]) => v === ui.stage)[1])}</summary>${table(heads,sections)}
         <p class="subtext">${tr('Ascissa s in unità di b dal primo al secondo nodo dell’asta. I segni di M(s) seguono il tratteggio scelto per ciascuna asta.')}</p></details>`;
     } else if (ui.tab === 'reactions') {
+      const final = exact && ui.stage === 'final';
       const reactions = r.descriptors.flatMap(
           (d, i) => d.kind === 'r' && !d.artificial && (ui.stage === 'final' || !r.free.includes(i)) ?
-              [[d.label, fmt(state.vector[i]) + ' ' + d.unit]] : []);
+              [[d.label, fmt(state.vector[i]) + ' ' + d.unit, ...(final ? [exact.reactions.find(x => x.id === d.id).text] : [])]] : []);
+      // Internal forces at the member ends, in symbols.
+      const symbolicEnds = final ? `<details open><summary>${tr('Azioni interne in forma simbolica')}</summary>${
+        table([tr('Asta'), tr('Estremo'), 'N', 'T', 'M'], exact.members.flatMap(m => [m.a, m.b].map(at => [m.name, at, m.N[at].text, m.T[at].text, m.M[at].text])))}
+        <p class="subtext">${tr('N positivo di trazione, T e M con la convenzione del diagramma: M positivo tende il lato tratteggiato.')}</p></details>` : '';
       const value = (v, unit) => Math.abs(v) < 1e-12 ? '0' : fmt(v) + ' ' + unit;
       const ends = endActions(r, state).flat().map(a => [
         a.from + a.to, a.from, value(a.h, 'F'), value(a.v, 'F'), value(a.w, 'Fb')
@@ -391,8 +416,8 @@ const Report = (() => {
         <div class="result-grid reactions">${plot('reactions-plot', {state, exploded: true}, '', true)}<div class="diagram-notes">${card}
         <p class="subtext">${name(stageInfo)}</p>
         <p class="help">${tr('Ogni asta è isolata dai nodi. Le frecce mostrano le forze e le coppie che i nodi le trasmettono, con il loro verso effettivo e il valore in multipli di F e di Fb.')}</p>
-        <h4>${tr('Reazioni vincolari')}</h4>${reactions.length ? table([tr('Componente'), tr('Valore')], reactions) : '<p class="subtext">' + tr('Corpo libero in equilibrio.') + '</p>'}
-        </div></div>
+        <h4>${tr('Reazioni vincolari')}</h4>${reactions.length ? table([tr('Componente'), tr('Valore'), ...(final ? [tr('Forma simbolica')] : [])], reactions) : '<p class="subtext">' + tr('Corpo libero in equilibrio.') + '</p>'}
+        </div></div>${symbolicEnds}
         <details><summary>${tr('Azioni dei nodi sulle aste')}</summary>${
           table([tr('Asta'), tr('Estremo'), 'H → [F]', 'V ↑ [F]', 'W ↺ [Fb]'], ends)}
         <p class="subtext">${name(tr('H_AB, V_AB e W_AB agiscono sull’asta AB nell’estremo A, positive verso destra, verso l’alto e in senso antiorario.'))}</p></details>`;
@@ -424,7 +449,7 @@ const Report = (() => {
     } else if (!unknowns.length) {
       body =
           '<h3>' + tr('Struttura isostatica') + '</h3><p>' + tr('Le equazioni di equilibrio determinano tutte le reazioni e le azioni interne. La struttura principale coincide con quella finale.') + '</p>' +
-          displacementSheet(model, r, ui, fmt, plot);
+          displacementSheet(model, r, ui, fmt, plot, exact);
     } else {
       const many = unknowns.length > 1, X = i => many ? xi(i) : 'X';
       const choices = unknowns.map((d, i) => `<li><strong>${name(X(i) + ' = ' + d.label)}</strong> · ${esc(release(d, model))}</li>`).join('');
@@ -443,7 +468,7 @@ const Report = (() => {
           r.flexibility.map((row, i) => fmt(r.delta[i]) + row.map((v, j) => (v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v)) + ' ' + X(j)).join('') + ' = 0').join('<br>')}<br>${
           r.X.map((x, j) => name(X(j) + ' = ' + unknowns[j].label) + ' = ' + fmt(x) + ' ' + unknowns[j].unit).join(' · ')}</div>
         <p>${name(tr('Per ciascuna azione S ∈ {N, T, M} il diagramma finale si ottiene da S = S_o + Σ X S_x.'))}</p>
-        ${displacementSheet(model, r, ui, fmt, plot)}`;
+        ${displacementSheet(model, r, ui, fmt, plot, exact)}`;
     }
     host.innerHTML = nav + '<div class="report-body">' + body + '</div>';
     host.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => onChange({tab: b.dataset.tab}));
